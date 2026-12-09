@@ -31,6 +31,13 @@ và tự cập nhật **mỗi 8 tiếng** bằng GitHub Actions. Miễn phí ho�
 
 Chạy thử trên máy: `SOURCE=sample python fetcher/fetch.py` rồi mở `web/index.html`.
 
+## Dữ liệu lịch sử & so sánh cùng kỳ
+- Dữ liệu lưu theo tháng trong `data/flights/YYYY-MM.json`; web dùng bản tổng hợp gọn (`web/data.js`), chi tiết từng chuyến chỉ giữ 60 ngày gần nhất.
+- Lấy dần lịch sử (lùi từ hôm qua về `BACKFILL_FROM`, mặc định 2025-01-01), tiến độ lưu ở `data/backfill_state.json`:
+  - Chạy tay: Actions → Run workflow → nhập `backfill_days` (vd. 30 = 60 lần gọi API).
+  - Tự động: tạo biến repo `BACKFILL_DAYS` (Settings → Secrets and variables → Actions → Variables), mỗi lần chạy 8h sẽ lấy thêm chừng ấy ngày.
+- Khi hết hạn mức API, phần lấy lịch sử tự dừng và tiếp tục ở lần sau.
+
 ## Cách ước tính khách
 `khách = số ghế (theo loại máy bay, ưu tiên cấu hình riêng của hãng) × hệ số lấp đầy` (mặc định nội địa 80%, quốc tế 85%).
 Chuyến huỷ = 0. Số ghế là cấu hình phổ biến, có thể lệch vài chục ghế tuỳ máy bay cụ thể.

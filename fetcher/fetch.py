@@ -22,11 +22,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = ROOT / "config"
-DATA_FILE = ROOT / "data" / "flights.json"
 WEB_DATA = ROOT / "web" / "data.js"
 AIRPORT_ICAO, AIRPORT_IATA = "VVCR", "CXR"
 VN_TZ = dt.timezone(dt.timedelta(hours=7))
-KEEP_DAYS = int(os.environ.get("KEEP_DAYS", "400"))
+KEEP_DAYS = int(os.environ.get("KEEP_DAYS", "1500"))
 
 
 def load(name):
@@ -108,30 +107,39 @@ def http_json(url, headers=None, data=None, retries=3):
 
 
 # ---------------------------------------------------------------- AeroDataBox
+ADB_HOST = "aerodatabox.p.rapidapi.com"
+
+
+def adb_window(key, a, b):
+    """Gọi FIDS cho 1 khung giờ (tối đa 12h, giờ địa phương)."""
+    headers = {"X-RapidAPI-Key": key, "X-RapidAPI-Host": ADB_HOST}
+    url = (f"https://{ADB_HOST}/flights/airports/icao/{AIRPORT_ICAO}/"
+           f"{a:%Y-%m-%dT%H:%M}/{b:%Y-%m-%dT%H:%M}?" + urllib.parse.urlencode({
+               "direction": "Arrival", "withLeg": "false", "withCancelled": "true",
+               "withCodeshared": "false", "withCargo": "false", "withPrivate": "false",
+               "withLocation": "false"}))
+    res = http_json(url, headers) or {}
+    time.sleep(1.2)
+    return [parse_adb(x) for x in res.get("arrivals", [])]
+
+
 def fetch_aerodatabox(key):
-    host = "aerodatabox.p.rapidapi.com"
-    headers = {"X-RapidAPI-Key": key, "X-RapidAPI-Host": host}
-    now = dt.datetime.now(VN_TZ).replace(second=0, microsecond=0)
+    now = dt.datetime.now(VN_TZ).replace(second=0, microsecond=0, tzinfo=None)
     past_h = int(os.environ.get("ADB_PAST_HOURS", "12"))
     future_h = int(os.environ.get("ADB_FUTURE_HOURS", "12"))
-    windows, t = [], now - dt.timedelta(hours=past_h)
-    end = now + dt.timedelta(hours=future_h)
+    t, end, out = now - dt.timedelta(hours=past_h), now + dt.timedelta(hours=future_h), []
     while t < end:  # API giới hạn tối đa 12h mỗi lần gọi
         t2 = min(t + dt.timedelta(hours=12), end)
-        windows.append((t, t2))
+        out += adb_window(key, t, t2)
         t = t2
-    out = []
-    for a, b in windows:
-        url = (f"https://{host}/flights/airports/icao/{AIRPORT_ICAO}/"
-               f"{a:%Y-%m-%dT%H:%M}/{b:%Y-%m-%dT%H:%M}?" + urllib.parse.urlencode({
-                   "direction": "Arrival", "withLeg": "false", "withCancelled": "true",
-                   "withCodeshared": "false", "withCargo": "false", "withPrivate": "false",
-                   "withLocation": "false"}))
-        res = http_json(url, headers) or {}
-        for x in res.get("arrivals", []):
-            out.append(parse_adb(x))
-        time.sleep(1.5)
     return out
+
+
+def fetch_day(key, day):
+    """Lấy trọn 1 ngày quá khứ: 2 lần gọi (00:00-11:59, 12:00-23:59)."""
+    d0 = dt.datetime.combine(day, dt.time(0, 0))
+    return (adb_window(key, d0, d0 + dt.timedelta(hours=11, minutes=59)) +
+            adb_window(key, d0 + dt.timedelta(hours=12), d0 + dt.timedelta(hours=23, minutes=59)))
 
 
 def parse_adb(x):
@@ -212,7 +220,7 @@ def fetch_opensky():
 
 
 # ---------------------------------------------------------------- Dữ liệu mẫu
-def fetch_sample(days=45):
+def fetch_sample(days=int(os.environ.get("SAMPLE_DAYS", "45"))):
     """Sinh lịch bay giả lập dựa trên các đường bay phổ biến tới CXR (chỉ để demo giao diện)."""
     rnd = random.Random(42)
     routes = [  # (hãng IATA, tên, sân bay đi IATA, ICAO, thành phố, quốc gia, loại máy bay, số chuyến/ngày)
@@ -268,9 +276,113 @@ def flight_key(f):
     return f"{f['sched_local'][:10]}|{f['flight_no'] or f['callsign']}|{f['origin_icao'] or f['origin_iata']}"
 
 
+# ---------------------------------------------------------------- Lưu trữ theo tháng
+MONTH_DIR = ROOT / "data" / "flights"
+STATE_FILE = ROOT / "data" / "backfill_state.json"
+
+
+def load_store():
+    flights = []
+    old_file = ROOT / "data" / "flights.json"  # định dạng cũ (1 file)
+    if old_file.exists():
+        flights += json.loads(old_file.read_text(encoding="utf-8")).get("flights", [])
+        old_file.unlink()
+    if MONTH_DIR.exists():
+        for p in sorted(MONTH_DIR.glob("*.json")):
+            flights += json.loads(p.read_text(encoding="utf-8"))
+    return flights
+
+
+def save_store(flights):
+    MONTH_DIR.mkdir(parents=True, exist_ok=True)
+    by_month = {}
+    for f in flights:
+        by_month.setdefault(f["sched_local"][:7], []).append(f)
+    for p in MONTH_DIR.glob("*.json"):
+        if p.stem not in by_month:
+            p.unlink()
+    for m, fs in by_month.items():
+        p = MONTH_DIR / f"{m}.json"
+        txt = "[\n" + ",\n".join(json.dumps(f, ensure_ascii=False, sort_keys=True) for f in fs) + "\n]\n"
+        if not p.exists() or p.read_text(encoding="utf-8") != txt:  # chỉ ghi tháng thay đổi
+            p.write_text(txt, encoding="utf-8")
+
+
+def run_backfill(key, merge):
+    """Lấy dữ liệu quá khứ lùi dần từ hôm qua về BACKFILL_FROM, tối đa BACKFILL_DAYS ngày/lần chạy."""
+    n = int(os.environ.get("BACKFILL_DAYS", "0") or 0)
+    start = dt.date.fromisoformat(os.environ.get("BACKFILL_FROM", "2025-01-01"))
+    st = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {}
+    if st.get("from") != start.isoformat():
+        st = {"from": start.isoformat(), "next_day": (dt.datetime.now(VN_TZ).date() - dt.timedelta(days=1)).isoformat(),
+              "days_done": 0, "flights": 0}
+    if n <= 0 or not key:
+        return st, ""
+    day, err = dt.date.fromisoformat(st["next_day"]), ""
+    for _ in range(n):
+        if day < start:
+            break
+        try:
+            got = fetch_day(key, day)
+        except Exception as e:
+            err = f"Dừng lấy dữ liệu cũ tại ngày {day}: {type(e).__name__}: {e} (có thể đã hết hạn mức tháng)"
+            print("CẢNH BÁO:", err, file=sys.stderr)
+            break
+        merge(got)
+        st["days_done"] += 1
+        st["flights"] += len(got)
+        print(f"  backfill {day}: {len(got)} chuyến")
+        day -= dt.timedelta(days=1)
+    st["next_day"] = day.isoformat()
+    st["done"] = day < start
+    STATE_FILE.write_text(json.dumps(st, indent=1))
+    return st, err
+
+
+# ---------------------------------------------------------------- Dữ liệu cho web (gọn)
+def build_web(flights, meta, detail_days=60):
+    """Tổng hợp theo ngày × nơi đi × hãng × loại máy bay để web nhẹ; chi tiết chỉ giữ N ngày gần nhất."""
+    origins, airlines, aircraft = {}, {}, {}
+    def idx(d, k, v):
+        if k not in d:
+            d[k] = (len(d), v)
+        return d[k][0]
+    agg = {}
+    for f in flights:
+        oi = idx(origins, f["origin_icao"] or f["origin_iata"] or f["origin_name"],
+                 [f["origin_iata"], f["origin_icao"], f["origin_name"], f["origin_country"], f["origin_country_name"]])
+        ai = idx(airlines, f["airline"] or f["airline_iata"], [f["airline"] or f["airline_iata"] or "Không rõ", f["airline_iata"]])
+        ki = idx(aircraft, f"{f['aircraft_model']}|{f['seats']}", [f["aircraft_model"] or "Không rõ", f["seats"]])
+        k = (f["sched_local"][:10], oi, ai, ki, int(f["international"]))
+        a = agg.setdefault(k, [0, 0, 0])
+        if f["est_pax"]:
+            a[0] += 1
+            a[1] += f["est_pax"]
+        else:
+            a[2] += 1
+    cutoff = (dt.datetime.now(VN_TZ).date() - dt.timedelta(days=detail_days)).isoformat()
+    keep = ["sched_local", "actual_local", "flight_no", "airline", "airline_iata", "origin_name", "origin_iata",
+            "origin_icao", "origin_country", "origin_country_name", "international", "aircraft_model", "reg",
+            "status", "seats", "load_factor", "est_pax"]
+    detail = [{k: f.get(k) for k in keep} for f in flights if f["sched_local"][:10] >= cutoff]
+    srt = lambda d: [v for _, v in sorted(d.values())]
+    return {**meta, "origins": srt(origins), "airlines": srt(airlines), "aircraft": srt(aircraft),
+            "agg": [[*k, *v] for k, v in sorted(agg.items())], "flights": detail, "detail_from": cutoff}
+
+
 def main():
     src = os.environ.get("SOURCE", "").lower()
     key = os.environ.get("RAPIDAPI_KEY", "").strip()
+    old = load_store()
+    if src == "sample" or (any(f.get("source") == "sample" for f in old) and src != "sample"):
+        old = []  # không trộn dữ liệu mẫu với dữ liệu thật
+    by_key = {flight_key(f): f for f in old}
+
+    def merge(new):
+        for f in new:
+            if f.get("sched_local"):
+                by_key[flight_key(f)] = enrich(f)
+
     last_error = ""
     try:
         if src == "sample":
@@ -286,41 +398,31 @@ def main():
                 "OpenSky từ chối truy cập ẩn danh: thêm secret OPENSKY_CLIENT_ID/OPENSKY_CLIENT_SECRET hoặc RAPIDAPI_KEY.")
         last_error += " — " + hint
         print("CẢNH BÁO:", last_error, file=sys.stderr)
+    merge(new)
+    backfill, bf_err = run_backfill(key if source == "aerodatabox" else "", merge)
 
-    store = json.loads(DATA_FILE.read_text(encoding="utf-8")) if DATA_FILE.exists() else {"flights": []}
-    old = store.get("flights", [])
-    if source == "sample" or any(f.get("source") == "sample" for f in old) and source != "sample":
-        old = []  # không trộn dữ liệu mẫu với dữ liệu thật
-    by_key = {flight_key(f): f for f in old}
-    for f in new:
-        if not f.get("sched_local"):
-            continue
-        by_key[flight_key(f)] = enrich(f)
     cutoff = (dt.datetime.now(VN_TZ) - dt.timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
-    flights = sorted((f for f in by_key.values() if f["sched_local"][:10] >= cutoff),
-                     key=lambda f: f["sched_local"])
-    # tính lại theo cấu hình hiện tại (nếu bạn sửa seats.json)
-    flights = [enrich(f) for f in flights]
+    flights = sorted((enrich(f) for f in by_key.values() if f["sched_local"][:10] >= cutoff),
+                     key=lambda f: (f["sched_local"], f["flight_no"]))
+    save_store(flights)
 
     official = json.loads((ROOT / "data" / "official_stats.json").read_text(encoding="utf-8"))
-    out = {
+    meta = {
         "airport": {"iata": AIRPORT_IATA, "icao": AIRPORT_ICAO, "name": "Sân bay quốc tế Cam Ranh"},
         "updated_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "source": source,
         "fetched_this_run": len(new),
         "last_error": last_error,
+        "backfill": {**backfill, "error": bf_err},
         "load_factor": SEATS["load_factor"],
-        "flights": flights,
         "official_stats": official.get("months", {}),
     }
-    DATA_FILE.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
-    WEB_DATA.write_text("window.CXR_DATA = " + json.dumps(out, ensure_ascii=False) + ";\n", encoding="utf-8")
-    print(f"[{source}] lấy {len(new)} chuyến, tổng lưu {len(flights)} chuyến -> {DATA_FILE}")
+    web = build_web(flights, meta)
+    WEB_DATA.write_text("window.CXR_DATA = " + json.dumps(web, ensure_ascii=False, separators=(",", ":")) + ";\n",
+                        encoding="utf-8")
+    print(f"[{source}] lấy {len(new)} chuyến mới, tổng lưu {len(flights)} chuyến, "
+          f"{len(web['agg'])} dòng tổng hợp, web/data.js {WEB_DATA.stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception as e:  # để workflow báo lỗi rõ ràng
-        print("LỖI:", e, file=sys.stderr)
-        raise
+    main()

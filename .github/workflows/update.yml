@@ -3,7 +3,11 @@ name: Cập nhật chuyến bay CXR
 on:
   schedule:
     - cron: "17 */8 * * *"   # mỗi 8 tiếng (UTC 00:17, 08:17, 16:17 = 07:17, 15:17, 23:17 giờ VN)
-  workflow_dispatch: {}      # cho phép bấm chạy tay
+  workflow_dispatch:         # cho phép bấm chạy tay
+    inputs:
+      backfill_days:
+        description: "Số ngày dữ liệu lịch sử lấy thêm trong lần chạy này (mỗi ngày = 2 lần gọi API)"
+        default: "0"
 
 permissions:
   contents: write
@@ -26,6 +30,9 @@ jobs:
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
           OPENSKY_CLIENT_ID: ${{ secrets.OPENSKY_CLIENT_ID }}
           OPENSKY_CLIENT_SECRET: ${{ secrets.OPENSKY_CLIENT_SECRET }}
+          # lấy dần lịch sử: chạy tay dùng input, chạy tự động dùng biến repo BACKFILL_DAYS (mặc định 0 = tắt)
+          BACKFILL_DAYS: ${{ inputs.backfill_days || vars.BACKFILL_DAYS || '0' }}
+          BACKFILL_FROM: ${{ vars.BACKFILL_FROM || '2025-01-01' }}
         run: python fetcher/fetch.py
       - name: Lưu dữ liệu vào repo
         run: |

@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chuyến bay đến Cam Ranh (CXR)</title>
 <style>
-.viz-root{color-scheme:light;--bg:#f6f6f4;--surface-1:#fff;--border:#e4e4e0;--grid:#ececec;--text-primary:#191919;--text-secondary:#666;--dom:#257de0;--intl:#f47230;--accent:#257de0;--warn:#b25e00}
-@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--bg:#111;--surface-1:#191919;--border:#2c2c2c;--grid:#2a2a2a;--text-primary:#efefef;--text-secondary:#9c9c9c;--dom:#338ced;--intl:#e76624;--accent:#338ced;--warn:#f0a040}}
-:root[data-theme="dark"] .viz-root{color-scheme:dark;--bg:#111;--surface-1:#191919;--border:#2c2c2c;--grid:#2a2a2a;--text-primary:#efefef;--text-secondary:#9c9c9c;--dom:#338ced;--intl:#e76624;--accent:#338ced;--warn:#f0a040}
+.viz-root{color-scheme:light;--bg:#f6f6f4;--surface-1:#fff;--border:#e4e4e0;--grid:#ececec;--text-primary:#191919;--text-secondary:#666;--dom:#257de0;--intl:#f47230;--accent:#257de0;--prev:#a8a8a8;--warn:#b25e00}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--bg:#111;--surface-1:#191919;--border:#2c2c2c;--grid:#2a2a2a;--text-primary:#efefef;--text-secondary:#9c9c9c;--dom:#338ced;--intl:#e76624;--accent:#338ced;--prev:#6e6e6e;--warn:#f0a040}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--bg:#111;--surface-1:#191919;--border:#2c2c2c;--grid:#2a2a2a;--text-primary:#efefef;--text-secondary:#9c9c9c;--dom:#338ced;--intl:#e76624;--accent:#338ced;--prev:#6e6e6e;--warn:#f0a040}
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .viz-root{background:var(--bg);color:var(--text-primary);min-height:100vh;padding:20px clamp(12px,3vw,32px) 40px}
@@ -50,6 +50,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 #tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.15);display:none;z-index:9;min-width:150px}
 #tip b{display:block;margin-bottom:3px}
 #tip .r{display:flex;justify-content:space-between;gap:12px}
+.delta{font-size:12px;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.delta b{color:var(--text-primary);font-weight:600}
+.hbar.yoy{grid-template-columns:minmax(90px,150px) 1fr auto 70px}
+.hbar .dl{text-align:right;font-size:12px;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.yearsel{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
 footer{margin-top:18px;font-size:12px;color:var(--text-secondary);max-width:900px}
 </style>
 </head>
@@ -63,7 +68,7 @@ footer{margin-top:18px;font-size:12px;color:var(--text-secondary);max-width:900p
 
   <div class="filters">
     <div class="seg" id="range">
-      <button data-r="1">Hôm nay</button><button data-r="7">7 ngày</button><button data-r="30" aria-pressed="true">30 ngày</button><button data-r="90">90 ngày</button><button data-r="all">Tất cả</button>
+      <button data-r="1">Hôm nay</button><button data-r="7">7 ngày</button><button data-r="30" aria-pressed="true">30 ngày</button><button data-r="90">90 ngày</button><button data-r="ytd">Từ đầu năm</button><button data-r="all">Tất cả</button>
     </div>
     <input type="date" id="from"> → <input type="date" id="to">
     <div class="seg" id="kind">
@@ -73,39 +78,47 @@ footer{margin-top:18px;font-size:12px;color:var(--text-secondary);max-width:900p
   </div>
 
   <div class="kpis">
-    <div class="card kpi"><div class="l">Số chuyến đến</div><div class="v" id="k-flights">–</div><div class="l" id="k-flights-sub"></div></div>
-    <div class="card kpi"><div class="l">Khách đến (ước tính)</div><div class="v" id="k-pax">–</div><div class="l" id="k-pax-sub"></div></div>
-    <div class="card kpi"><div class="l"><span class="sw" style="background:var(--dom)"></span>Khách nội địa</div><div class="v" id="k-dom">–</div><div class="l" id="k-dom-sub"></div></div>
-    <div class="card kpi"><div class="l"><span class="sw" style="background:var(--intl)"></span>Khách quốc tế (≈ nhập cảnh)</div><div class="v" id="k-intl">–</div><div class="l" id="k-intl-sub"></div></div>
+    <div class="card kpi"><div class="l">Số chuyến đến</div><div class="v" id="k-flights">–</div><div class="l" id="k-flights-sub"></div><div class="delta" id="k-flights-yoy"></div></div>
+    <div class="card kpi"><div class="l">Khách đến (ước tính)</div><div class="v" id="k-pax">–</div><div class="l" id="k-pax-sub"></div><div class="delta" id="k-pax-yoy"></div></div>
+    <div class="card kpi"><div class="l"><span class="sw" style="background:var(--dom)"></span>Khách nội địa</div><div class="v" id="k-dom">–</div><div class="l" id="k-dom-sub"></div><div class="delta" id="k-dom-yoy"></div></div>
+    <div class="card kpi"><div class="l"><span class="sw" style="background:var(--intl)"></span>Khách quốc tế (≈ nhập cảnh)</div><div class="v" id="k-intl">–</div><div class="l" id="k-intl-sub"></div><div class="delta" id="k-intl-yoy"></div></div>
   </div>
 
   <div class="card" style="margin-bottom:12px">
     <h2>Khách đến ước tính theo ngày</h2>
-    <div class="legend"><span><i style="background:var(--dom)"></i>Nội địa</span><span><i style="background:var(--intl)"></i>Quốc tế</span></div>
+    <div class="legend"><span><i style="background:var(--dom)"></i>Nội địa</span><span><i style="background:var(--intl)"></i>Quốc tế</span><span><i style="background:var(--prev);height:2px;vertical-align:3px"></i>Tổng cùng ngày năm trước</span></div>
     <div id="daily"></div>
   </div>
 
+  <div class="card" style="margin-bottom:12px">
+    <h2>So sánh cùng kỳ theo tháng</h2>
+    <div class="yearsel"><label>Năm <select id="year"></select></label><span class="muted small" id="yearnote"></span></div>
+    <div class="legend"><span><i style="background:var(--prev)"></i><span id="lgPrev">Năm trước</span></span><span><i style="background:var(--accent)"></i><span id="lgCur">Năm nay</span></span></div>
+    <div id="monthly"></div>
+    <div class="tablewrap" style="max-height:none;margin-top:10px"><table id="monthtbl"></table></div>
+  </div>
+
   <div class="grid2">
-    <div class="card"><h2>Khách quốc tế theo nơi khởi hành <span class="muted small">(gần đúng quốc tịch nhập cảnh)</span></h2><div id="bycountry" class="hbar"></div></div>
+    <div class="card"><h2>Khách quốc tế theo nơi khởi hành <span class="muted small">(gần đúng quốc tịch nhập cảnh)</span></h2><div class="muted small" style="margin:-6px 0 8px">Cột cuối: thay đổi so với cùng kỳ năm trước</div><div id="bycountry" class="hbar yoy"></div></div>
     <div class="card"><h2>Theo hãng bay</h2>
-      <div class="legend"><span><i style="background:var(--dom)"></i>Nội địa</span><span><i style="background:var(--intl)"></i>Quốc tế</span></div>
-      <div id="byairline" class="hbar"></div></div>
+      <div class="legend"><span><i style="background:var(--dom)"></i>Nội địa</span><span><i style="background:var(--intl)"></i>Quốc tế</span><span>· cột cuối: so với cùng kỳ</span></div>
+      <div id="byairline" class="hbar yoy"></div></div>
   </div>
   <div class="grid2">
     <div class="card"><h2>Theo sân bay khởi hành</h2>
-      <div class="legend"><span><i style="background:var(--dom)"></i>Nội địa</span><span><i style="background:var(--intl)"></i>Quốc tế</span></div>
-      <div id="byorigin" class="hbar"></div></div>
+      <div class="legend"><span><i style="background:var(--dom)"></i>Nội địa</span><span><i style="background:var(--intl)"></i>Quốc tế</span><span>· cột cuối: so với cùng kỳ</span></div>
+      <div id="byorigin" class="hbar yoy"></div></div>
     <div class="card"><h2>Theo loại máy bay</h2><div class="tablewrap" style="max-height:340px"><table id="byac"></table></div></div>
   </div>
 
-  <div class="card" style="margin-bottom:12px" id="officialCard">
+  <div class="card" style="margin-bottom:12px">
     <h2>So sánh với số liệu xuất nhập cảnh chính thức (theo tháng)</h2>
     <div id="official"></div>
   </div>
 
   <div class="card">
     <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px">
-      <h2 style="margin:0">Danh sách chuyến bay</h2>
+      <h2 style="margin:0">Danh sách chuyến bay <span class="muted small" id="detailnote"></span></h2>
       <div><input type="search" id="q" placeholder="Tìm số hiệu, hãng, nơi đi…"> <button class="seg" id="csv" style="padding:6px 10px;cursor:pointer;color:var(--text-primary)">⬇ CSV</button></div>
     </div>
     <div class="tablewrap"><table id="tbl"></table></div>
@@ -114,6 +127,7 @@ footer{margin-top:18px;font-size:12px;color:var(--text-secondary);max-width:900p
   <footer>
     <p><b>Cách ước tính:</b> Khách = số ghế theo loại máy bay (và cấu hình riêng của hãng nếu có) × hệ số lấp đầy
     (<span id="lf"></span>). Chuyến bị huỷ tính 0 khách. Đây là ước lượng, không phải số khách thực tế.</p>
+    <p><b>Cùng kỳ năm trước:</b> so sánh cùng khoảng ngày lùi lại đúng 1 năm. Nếu khoảng đó thiếu dữ liệu, phần trăm thay đổi sẽ không hiển thị (hoặc ghi rõ số ngày có dữ liệu).</p>
     <p><b>Xuất nhập cảnh:</b> Số liệu nhập cảnh theo thời gian thực không được công bố công khai. Khách trên chuyến quốc tế
     được dùng làm số gần đúng cho lượng khách nhập cảnh; nơi khởi hành gần đúng với quốc tịch (thực tế có cả khách Việt về nước
     và khách quá cảnh). Số liệu chính thức theo tháng có thể nhập vào <code>data/official_stats.json</code> để đối chiếu.</p>
@@ -123,45 +137,66 @@ footer{margin-top:18px;font-size:12px;color:var(--text-secondary);max-width:900p
 <script src="data.js"></script>
 <script>
 (() => {
-const D = window.CXR_DATA || {flights: []};
+const D = window.CXR_DATA || {};
 const $ = s => document.querySelector(s);
 const fmt = n => Math.round(n).toLocaleString('vi-VN');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const all = (D.flights || []).map(f => ({...f, day: f.sched_local.slice(0,10)}));
-const days = [...new Set(all.map(f => f.day))].sort();
-const todayVN = new Date(Date.now() + 7*3600e3).toISOString().slice(0,10);
-const maxDay = days.length ? days[days.length-1] : todayVN;
+const O = D.origins || [], AL = D.airlines || [], AC = D.aircraft || [];
+// agg: [day, origin, airline, aircraft, intl, flights, pax, cancelled]
+const AGG = (D.agg || []).map(r => ({day: r[0], o: r[1], a: r[2], k: r[3], intl: !!r[4], n: r[5], pax: r[6], c: r[7]}));
+const DETAIL = (D.flights || []).map(f => ({...f, day: f.sched_local.slice(0, 10)}));
+const dataDays = new Set(AGG.map(r => r.day));
+const days = [...dataDays].sort();
+const todayVN = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const maxDay = days.length ? days[days.length - 1] : todayVN;
 const minDay = days[0] || todayVN;
-const state = {from: null, to: null, kind: 'all', q: '', sort: ['sched_local', 1]};
+const state = {from: null, to: null, kind: 'all', q: '', sort: ['sched_local', 1], year: null};
+const MONTHS = ['T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12'];
 
-// ---- header
-if (D.updated_utc) {
-  const u = new Date(D.updated_utc);
-  $('#updated').textContent = `Cập nhật: ${u.toLocaleString('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh'})} (giờ VN) · nguồn: ${D.source}`;
-}
-if (D.last_error) $('#banner').innerHTML = `<div class="banner"><b>Lần cập nhật gần nhất bị lỗi</b> — đang hiển thị dữ liệu cũ (nếu có).<br><span class="small muted">${esc(D.last_error)}</span></div>`;
-else if (D.source === 'sample') $('#banner').innerHTML = '<div class="banner"><b>Dữ liệu MẪU (giả lập)</b> — chỉ để xem giao diện. Dữ liệu thật sẽ thay thế sau lần chạy đầu tiên của GitHub Actions.</div>';
-else if (D.source === 'opensky') $('#banner').innerHTML = '<div class="banner">Nguồn OpenSky: dữ liệu trễ khoảng 1 ngày, không có lịch bay tương lai và có thể thiếu chuyến. Thêm khoá AeroDataBox để có dữ liệu đầy đủ hơn.</div>';
+const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const lastYear = d => (+d.slice(0, 4) - 1) + d.slice(4);
+const dayList = (a, b) => { const r = []; for (let d = a; d <= b; d = addDays(d, 1)) r.push(d); return r; };
+const kindOk = r => state.kind === 'all' || (state.kind === 'intl') === r.intl;
+const inRange = (a, b) => AGG.filter(r => r.day >= a && r.day <= b && kindOk(r));
+const sum = (arr, fn) => arr.reduce((s, x) => s + fn(x), 0);
+const coverage = (a, b) => { const L = dayList(a, b); return {have: L.filter(d => dataDays.has(d)).length, total: L.length}; };
+const pct = (cur, prev) => prev ? (cur - prev) / prev * 100 : null;
+const fmtPct = p => p == null ? '–' : `${p >= 0 ? '▲' : '▼'} ${Math.abs(p).toFixed(1)}%`;
+
+// ---- header & banners
+if (D.updated_utc) $('#updated').textContent = `Cập nhật: ${new Date(D.updated_utc).toLocaleString('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh'})} (giờ VN) · nguồn: ${D.source}`;
+const banners = [];
+if (D.last_error) banners.push(`<b>Lần cập nhật gần nhất bị lỗi</b> — đang hiển thị dữ liệu cũ.<br><span class="small muted">${esc(D.last_error)}</span>`);
+if (D.source === 'sample') banners.push('<b>Dữ liệu MẪU (giả lập)</b> — chỉ để xem giao diện.');
+if (D.source === 'opensky') banners.push('Nguồn OpenSky: dữ liệu trễ khoảng 1 ngày và có thể thiếu chuyến.');
+const bf = D.backfill || {};
+if (bf.from && !bf.done && D.source !== 'sample') banners.push(`<b>Đang tải dần dữ liệu lịch sử</b> từ ${bf.from.split('-').reverse().join('/')}: đã có dữ liệu từ ${minDay.split('-').reverse().join('/')} (${days.length} ngày). So sánh cùng kỳ sẽ đầy đủ khi tải xong.` + (bf.error ? `<br><span class="small muted">${esc(bf.error)}</span>` : ''));
+$('#banner').innerHTML = banners.map(b => `<div class="banner">${b}</div>`).join('');
 const lf = D.load_factor || {};
-$('#lf').textContent = `nội địa ${Math.round((lf.domestic||0)*100)}%, quốc tế ${Math.round((lf.international||0)*100)}%`;
+$('#lf').textContent = `nội địa ${Math.round((lf.domestic || 0) * 100)}%, quốc tế ${Math.round((lf.international || 0) * 100)}%`;
 
 // ---- filters
-const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0,10); };
 function setRange(r) {
   const end = todayVN < maxDay ? todayVN : maxDay;
-  state.to = r === 'all' ? maxDay : end;
-  state.from = r === 'all' ? minDay : addDays(end, -(+r) + 1);
+  if (r === 'all') { state.from = minDay; state.to = maxDay; }
+  else if (r === 'ytd') { state.to = end; state.from = end.slice(0, 4) + '-01-01'; }
+  else { state.to = end; state.from = addDays(end, -(+r) + 1); }
   $('#from').value = state.from; $('#to').value = state.to;
   document.querySelectorAll('#range button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r == r));
   render();
 }
 $('#range').onclick = e => e.target.dataset.r && setRange(e.target.dataset.r);
-$('#from').onchange = e => { state.from = e.target.value; document.querySelectorAll('#range button').forEach(b => b.setAttribute('aria-pressed', false)); render(); };
-$('#to').onchange = e => { state.to = e.target.value; document.querySelectorAll('#range button').forEach(b => b.setAttribute('aria-pressed', false)); render(); };
+const clearRange = () => document.querySelectorAll('#range button').forEach(b => b.setAttribute('aria-pressed', false));
+$('#from').onchange = e => { state.from = e.target.value; clearRange(); render(); };
+$('#to').onchange = e => { state.to = e.target.value; clearRange(); render(); };
 $('#kind').onclick = e => { if (!e.target.dataset.k) return; state.kind = e.target.dataset.k;
   document.querySelectorAll('#kind button').forEach(b => b.setAttribute('aria-pressed', b === e.target)); render(); };
 $('#q').oninput = e => { state.q = e.target.value.toLowerCase(); renderTable(); };
 $('#theme').onclick = () => { const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+const years = [...new Set(days.map(d => d.slice(0, 4)))].sort().reverse();
+$('#year').innerHTML = years.map(y => `<option>${y}</option>`).join('');
+state.year = years[0];
+$('#year').onchange = e => { state.year = e.target.value; renderMonthly(); };
 
 const tip = $('#tip');
 function showTip(e, html) { tip.innerHTML = html; tip.style.display = 'block';
@@ -169,101 +204,162 @@ function showTip(e, html) { tip.innerHTML = html; tip.style.display = 'block';
   if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14;
   tip.style.left = x + 'px'; tip.style.top = y + 'px'; }
 const hideTip = () => tip.style.display = 'none';
+const trow = (l, v) => `<div class="r"><span>${l}</span><span>${v}</span></div>`;
 
-const filtered = () => all.filter(f => f.day >= state.from && f.day <= state.to &&
-  (state.kind === 'all' || (state.kind === 'intl') === f.international));
-const sum = (arr, fn) => arr.reduce((s, x) => s + fn(x), 0);
-
+// ---- KPIs with YoY
 function render() {
-  const F = filtered();
-  const active = F.filter(f => f.est_pax > 0);
-  const dom = active.filter(f => !f.international), intl = active.filter(f => f.international);
-  const pax = sum(active, f => f.est_pax), pd = sum(dom, f => f.est_pax), pi = sum(intl, f => f.est_pax);
-  const nd = Math.max(1, Math.round((new Date(state.to) - new Date(state.from)) / 864e5) + 1);
-  $('#k-flights').textContent = fmt(F.length);
-  $('#k-flights-sub').textContent = `${fmt(dom.length)} nội địa · ${fmt(intl.length)} quốc tế · ${fmt(F.length - active.length)} huỷ`;
-  $('#k-pax').textContent = fmt(pax);
-  $('#k-pax-sub').textContent = `≈ ${fmt(pax / nd)} khách/ngày · ${fmt(active.length ? pax / active.length : 0)} khách/chuyến`;
-  $('#k-dom').textContent = fmt(pd); $('#k-dom-sub').textContent = pax ? `${Math.round(pd / pax * 100)}% tổng` : '';
-  $('#k-intl').textContent = fmt(pi); $('#k-intl-sub').textContent = pax ? `${Math.round(pi / pax * 100)}% tổng` : '';
-  renderDaily(F); renderBars(F); renderAircraft(F); renderOfficial(); renderTable();
+  const cur = inRange(state.from, state.to);
+  const pf = lastYear(state.from), pt = lastYear(state.to);
+  const prev = inRange(pf, pt);
+  const cc = coverage(state.from, state.to), pc = coverage(pf, pt);
+  const prevOk = pc.have > 0 && pc.have >= 0.9 * pc.total && cc.have >= 0.9 * cc.total;
+  const m = rs => ({n: sum(rs, r => r.n), c: sum(rs, r => r.c), pax: sum(rs, r => r.pax),
+    d: sum(rs.filter(r => !r.intl), r => r.pax), i: sum(rs.filter(r => r.intl), r => r.pax),
+    nd: sum(rs.filter(r => !r.intl), r => r.n), ni: sum(rs.filter(r => r.intl), r => r.n)});
+  const C = m(cur), P = m(prev);
+  const nd = Math.max(1, cc.total);
+  $('#k-flights').textContent = fmt(C.n + C.c);
+  $('#k-flights-sub').textContent = `${fmt(C.nd)} nội địa · ${fmt(C.ni)} quốc tế · ${fmt(C.c)} huỷ`;
+  $('#k-pax').textContent = fmt(C.pax);
+  $('#k-pax-sub').textContent = `≈ ${fmt(C.pax / Math.max(1, cc.have))} khách/ngày · ${fmt(C.n ? C.pax / C.n : 0)} khách/chuyến`;
+  $('#k-dom').textContent = fmt(C.d); $('#k-dom-sub').textContent = C.pax ? `${Math.round(C.d / C.pax * 100)}% tổng` : '';
+  $('#k-intl').textContent = fmt(C.i); $('#k-intl-sub').textContent = C.pax ? `${Math.round(C.i / C.pax * 100)}% tổng` : '';
+  const yo = (id, c, p) => $(id).innerHTML = prevOk ? `<b>${fmtPct(pct(c, p))}</b> so với cùng kỳ (${fmt(p)})`
+    : pc.have ? `Cùng kỳ năm trước chỉ có dữ liệu ${pc.have}/${pc.total} ngày` : 'Chưa có dữ liệu cùng kỳ năm trước';
+  yo('#k-flights-yoy', C.n + C.c, P.n + P.c); yo('#k-pax-yoy', C.pax, P.pax); yo('#k-dom-yoy', C.d, P.d); yo('#k-intl-yoy', C.i, P.i);
+  if (cc.have < cc.total) $('#k-pax-sub').textContent += ` · có dữ liệu ${cc.have}/${cc.total} ngày`;
+  renderDaily(cur, prev); renderBars(cur, prev, prevOk); renderAircraft(cur); renderMonthly(); renderOfficial(); renderTable();
 }
 
-// ---- daily stacked bars (SVG)
-function renderDaily(F) {
-  const el = $('#daily'); const W = el.clientWidth || 900, H = 240, m = {l: 48, r: 8, t: 10, b: 26};
-  const ds = []; for (let d = state.from; d <= state.to; d = addDays(d, 1)) ds.push(d);
-  const agg = Object.fromEntries(ds.map(d => [d, {d: 0, i: 0, nd: 0, ni: 0}]));
-  F.forEach(f => { const a = agg[f.day]; if (!a || !f.est_pax) return; if (f.international) { a.i += f.est_pax; a.ni++; } else { a.d += f.est_pax; a.nd++; } });
-  const max = Math.max(1, ...ds.map(d => agg[d].d + agg[d].i));
+// ---- daily stacked bars + last-year line
+function renderDaily(cur, prev) {
+  const el = $('#daily'); const W = el.clientWidth || 900, H = 250, m = {l: 52, r: 8, t: 10, b: 26};
+  const ds = dayList(state.from, state.to);
+  if (ds.length > 400) { el.innerHTML = '<div class="muted">Khoảng thời gian dài hơn 400 ngày — xem phần "So sánh cùng kỳ theo tháng" bên dưới.</div>'; return; }
+  const agg = Object.fromEntries(ds.map(d => [d, {d: 0, i: 0, nd: 0, ni: 0, p: null}]));
+  cur.forEach(r => { const a = agg[r.day]; if (!a) return; if (r.intl) { a.i += r.pax; a.ni += r.n; } else { a.d += r.pax; a.nd += r.n; } });
+  const prevBy = {}; prev.forEach(r => prevBy[r.day] = (prevBy[r.day] || 0) + r.pax);
+  ds.forEach(d => { const pd = lastYear(d); if (dataDays.has(pd)) agg[d].p = prevBy[pd] || 0; });
+  const max = Math.max(1, ...ds.map(d => Math.max(agg[d].d + agg[d].i, agg[d].p || 0)));
   const step = Math.pow(10, Math.floor(Math.log10(max))); const nice = Math.ceil(max / step) * step;
   const iw = W - m.l - m.r, ih = H - m.t - m.b, bw = iw / ds.length, gap = Math.min(4, bw * .25);
   const y = v => m.t + ih - v / nice * ih;
   let s = `<svg width="${W}" height="${H}" role="img" aria-label="Khách đến theo ngày">`;
   for (let k = 0; k <= 4; k++) { const v = nice * k / 4; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`; }
-  const every = Math.ceil(ds.length / Math.floor(iw / 48));
+  const every = Math.ceil(ds.length / Math.max(1, Math.floor(iw / 48)));
   ds.forEach((d, k) => {
     const a = agg[d], x = m.l + k * bw + gap / 2, w = Math.max(1, bw - gap), r = Math.min(4, w / 2);
     const hd = a.d / nice * ih, hi = a.i / nice * ih, sep = hd && hi ? 2 : 0;
     if (hd) s += `<rect x="${x}" y="${y(a.d)}" width="${w}" height="${hd}" fill="var(--dom)" ${hi ? '' : `rx="${r}"`}/>`;
     if (hi) s += `<path d="M${x},${y(a.d) - sep} v${-(hi - sep) + r} q0,${-r} ${r},${-r} h${w - 2 * r} q${r},0 ${r},${r} v${hi - sep - r} z" fill="var(--intl)"/>`;
     if (hd && hi) s += `<rect x="${x}" y="${y(a.d) - 2}" width="${w}" height="2" fill="var(--surface-1)"/>`;
-    s += `<rect class="hit" data-d="${d}" x="${m.l + k * bw}" y="${m.t}" width="${bw}" height="${ih}" fill="transparent"/>`;
     if (k % every === 0) s += `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle">${d.slice(8)}/${d.slice(5, 7)}</text>`;
   });
+  // last-year line (gaps where no data)
+  let path = '', pen = false;
+  ds.forEach((d, k) => { const p = agg[d].p; const cx = m.l + k * bw + bw / 2;
+    if (p == null) { pen = false; return; } path += `${pen ? 'L' : 'M'}${cx},${y(p)} `; pen = true; });
+  if (path) s += `<path d="${path}" fill="none" stroke="var(--prev)" stroke-width="2" stroke-linejoin="round"/>`;
+  ds.forEach((d, k) => s += `<rect class="hit" data-d="${d}" x="${m.l + k * bw}" y="${m.t}" width="${bw}" height="${ih}" fill="transparent"/>`);
   el.innerHTML = s + '</svg>';
-  el.querySelectorAll('.hit').forEach(r => {
-    r.onmousemove = e => { const a = agg[r.dataset.d]; const d = r.dataset.d;
-      showTip(e, `<b>${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}</b>
-      <div class="r"><span>Nội địa (${a.nd} chuyến)</span><span>${fmt(a.d)}</span></div>
-      <div class="r"><span>Quốc tế (${a.ni} chuyến)</span><span>${fmt(a.i)}</span></div>
-      <div class="r"><span><b style="display:inline">Tổng</b></span><span><b style="display:inline">${fmt(a.d + a.i)}</b></span></div>`); r.setAttribute('fill', 'rgba(127,127,127,.08)'); };
-    r.onmouseleave = () => { hideTip(); r.setAttribute('fill', 'transparent'); };
+  el.querySelectorAll('.hit').forEach(rc => {
+    rc.onmousemove = e => { const a = agg[rc.dataset.d], d = rc.dataset.d, t = a.d + a.i;
+      showTip(e, `<b>${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}</b>${trow(`Nội địa (${a.nd} chuyến)`, fmt(a.d))}${trow(`Quốc tế (${a.ni} chuyến)`, fmt(a.i))}${trow('<b style="display:inline">Tổng</b>', `<b style="display:inline">${fmt(t)}</b>`)}` +
+        (a.p != null ? trow(`Cùng ngày ${+d.slice(0, 4) - 1}`, `${fmt(a.p)} (${fmtPct(pct(t, a.p))})`) : trow(`Cùng ngày ${+d.slice(0, 4) - 1}`, 'chưa có dữ liệu')));
+      rc.setAttribute('fill', 'rgba(127,127,127,.08)'); };
+    rc.onmouseleave = () => { hideTip(); rc.setAttribute('fill', 'transparent'); };
   });
 }
 
-// ---- horizontal bars
-function hbars(el, rows, top = 10) {
-  rows.sort((a, b) => (b.d + b.i) - (a.d + a.i));
-  if (rows.length > top) { const rest = rows.splice(top - 1); rows.push(rest.reduce((o, r) => (o.d += r.d, o.i += r.i, o.n += r.n, o), {label: `Khác (${rest.length})`, d: 0, i: 0, n: 0})); }
+// ---- monthly YoY (grouped bars + table)
+function monthAgg(y, matchYear) {
+  // matchYear: chỉ tính những ngày mà năm matchYear cũng có dữ liệu (so sánh công bằng)
+  const ok = d => !matchYear || dataDays.has(matchYear + d.slice(4));
+  const r = Array.from({length: 12}, () => ({pax: 0, d: 0, i: 0, n: 0, days: 0}));
+  AGG.forEach(x => { if (x.day.slice(0, 4) !== y || !kindOk(x) || !ok(x.day)) return; const o = r[+x.day.slice(5, 7) - 1]; o.pax += x.pax; o.n += x.n; x.intl ? o.i += x.pax : o.d += x.pax; });
+  days.forEach(d => { if (d.slice(0, 4) === y && ok(d)) r[+d.slice(5, 7) - 1].days++; });
+  return r;
+}
+const dim = (y, mo) => new Date(Date.UTC(+y, mo + 1, 0)).getUTCDate();
+function renderMonthly() {
+  const y = state.year; if (!y) { $('#monthly').innerHTML = '<div class="muted">Chưa có dữ liệu</div>'; return; }
+  const py = String(+y - 1), cur = monthAgg(y), prev = monthAgg(py), curM = monthAgg(y, py), prevM = monthAgg(py, y);
+  $('#lgCur').textContent = 'Năm ' + y; $('#lgPrev').textContent = 'Năm ' + py;
+  const kindTxt = {all: 'tất cả khách', dom: 'khách nội địa', intl: 'khách quốc tế'}[state.kind];
+  $('#yearnote').textContent = `Đang xem: ${kindTxt} (đổi ở bộ lọc phía trên). Tháng thiếu ngày dữ liệu được đánh dấu *; % thay đổi chỉ so trên những ngày cả 2 năm đều có dữ liệu.`;
+  const el = $('#monthly'); const W = el.clientWidth || 900, H = 240, m = {l: 56, r: 8, t: 10, b: 26};
+  const max = Math.max(1, ...cur.map(x => x.pax), ...prev.map(x => x.pax));
+  const step = Math.pow(10, Math.floor(Math.log10(max))); const nice = Math.ceil(max / step) * step;
+  const iw = W - m.l - m.r, ih = H - m.t - m.b, gw = iw / 12, bw = Math.min(28, (gw - 10) / 2);
+  const yy = v => m.t + ih - v / nice * ih;
+  let s = `<svg width="${W}" height="${H}" role="img" aria-label="Khách theo tháng, so với năm trước">`;
+  for (let k = 0; k <= 4; k++) { const v = nice * k / 4; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy(v)}" y2="${yy(v)}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${yy(v) + 4}" text-anchor="end">${fmt(v)}</text>`; }
+  const bar = (x, v, fill) => { const h = v / nice * ih; if (!h) return ''; const r = Math.min(4, bw / 2, h);
+    return `<path d="M${x},${yy(0)} v${-(h - r)} q0,${-r} ${r},${-r} h${bw - 2 * r} q${r},0 ${r},${r} v${h - r} z" fill="${fill}"/>`; };
+  for (let i = 0; i < 12; i++) { const cx = m.l + i * gw + gw / 2;
+    s += bar(cx - bw - 1, prev[i].pax, 'var(--prev)') + bar(cx + 1, cur[i].pax, 'var(--accent)');
+    s += `<text x="${cx}" y="${H - 8}" text-anchor="middle">${MONTHS[i]}</text>`;
+    s += `<rect class="hit" data-i="${i}" x="${m.l + i * gw}" y="${m.t}" width="${gw}" height="${ih}" fill="transparent"/>`; }
+  el.innerHTML = s + '</svg>';
+  const cov = (o, yr, i) => `${o.days}/${dim(yr, i)} ngày`;
+  el.querySelectorAll('.hit').forEach(rc => { const i = +rc.dataset.i;
+    rc.onmousemove = e => { showTip(e, `<b>${MONTHS[i]}</b>${trow('Năm ' + y + ` (${cov(cur[i], y, i)})`, fmt(cur[i].pax))}${trow('Năm ' + py + ` (${cov(prev[i], py, i)})`, fmt(prev[i].pax))}${trow('Thay đổi (cùng ngày)', fmtPct(pct(curM[i].pax, prevM[i].pax)))}`); rc.setAttribute('fill', 'rgba(127,127,127,.08)'); };
+    rc.onmouseleave = () => { hideTip(); rc.setAttribute('fill', 'transparent'); }; });
+  const full = (o, yr, i) => o.days >= dim(yr, i);
+  const star = (o, yr, i) => o.days && !full(o, yr, i) ? '<span class="muted">*</span>' : '';
+  const cell = (o, yr, i, v) => o.days ? fmt(v) + star(o, yr, i) : '<span class="muted">–</span>';
+  const dl = (i, f) => curM[i].days ? fmtPct(pct(f(curM[i]), f(prevM[i]))) : '–';
+  let tot = {c: {pax: 0, d: 0, i: 0}, p: {pax: 0, d: 0, i: 0}};
+  $('#monthtbl').innerHTML = `<thead><tr><th>Tháng</th><th class="n">Khách ${y}</th><th class="n">Khách ${py}</th><th class="n">Thay đổi</th><th class="n">Nội địa ${y}</th><th class="n">vs ${py}</th><th class="n">Quốc tế ${y}</th><th class="n">vs ${py}</th><th class="n">Ngày có dữ liệu</th></tr></thead><tbody>` +
+    cur.map((c, i) => { const p = prev[i]; ['pax', 'd', 'i'].forEach(k => { tot.c[k] += curM[i][k]; tot.p[k] += prevM[i][k]; });
+      return `<tr><td>${MONTHS[i]}</td><td class="n">${cell(c, y, i, c.pax)}</td><td class="n">${cell(p, py, i, p.pax)}</td><td class="n">${dl(i, o => o.pax)}</td><td class="n">${cell(c, y, i, c.d)}</td><td class="n">${dl(i, o => o.d)}</td><td class="n">${cell(c, y, i, c.i)}</td><td class="n">${dl(i, o => o.i)}</td><td class="n muted">${c.days}/${dim(y, i)} · ${p.days}/${dim(py, i)}</td></tr>`; }).join('') +
+    `<tr><td><b>Cộng (các ngày có cả 2 năm)</b></td><td class="n"><b>${fmt(tot.c.pax)}</b></td><td class="n"><b>${fmt(tot.p.pax)}</b></td><td class="n"><b>${fmtPct(pct(tot.c.pax, tot.p.pax))}</b></td><td class="n">${fmt(tot.c.d)}</td><td class="n">${fmtPct(pct(tot.c.d, tot.p.d))}</td><td class="n">${fmt(tot.c.i)}</td><td class="n">${fmtPct(pct(tot.c.i, tot.p.i))}</td><td></td></tr></tbody>`;
+}
+
+// ---- breakdown bars with YoY column
+function group(rows, keyFn, labelFn) {
+  const m = new Map();
+  rows.forEach(r => { if (!r.pax) return; const k = keyFn(r); if (!m.has(k)) m.set(k, {key: k, label: labelFn(r), d: 0, i: 0, n: 0}); const o = m.get(k); r.intl ? o.i += r.pax : o.d += r.pax; o.n += r.n; });
+  return m;
+}
+function hbars(el, cur, prev, prevOk, top = 10) {
+  const rows = [...cur.values()].sort((a, b) => (b.d + b.i) - (a.d + a.i));
+  rows.forEach(r => { const p = prev.get(r.key); r.p = p ? p.d + p.i : 0; });
+  if (rows.length > top) { const rest = rows.splice(top - 1); rows.push(rest.reduce((o, r) => (o.d += r.d, o.i += r.i, o.n += r.n, o.p += r.p, o), {label: `Khác (${rest.length})`, d: 0, i: 0, n: 0, p: 0})); }
   const max = Math.max(1, ...rows.map(r => r.d + r.i));
   el.innerHTML = rows.length ? rows.map((r, k) => `<div class="row" data-k="${k}"><div class="lab">${esc(r.label)}</div>
     <div class="track"><div class="fill" style="width:${(r.d + r.i) / max * 100}%">${r.d ? `<span style="flex:${r.d};background:var(--dom)"></span>` : ''}${r.i ? `<span style="flex:${r.i};background:var(--intl)"></span>` : ''}</div></div>
-    <div class="num">${fmt(r.d + r.i)}</div></div>`).join('') : '<div class="muted">Không có dữ liệu</div>';
+    <div class="num">${fmt(r.d + r.i)}</div><div class="dl">${prevOk ? (r.p ? fmtPct(pct(r.d + r.i, r.p)) : 'mới') : ''}</div></div>`).join('') : '<div class="muted">Không có dữ liệu</div>';
   el.querySelectorAll('.row').forEach(row => { const r = rows[row.dataset.k];
-    row.querySelectorAll('div').forEach(c => { c.onmousemove = e => showTip(e, `<b>${esc(r.label)}</b><div class="r"><span>Chuyến</span><span>${fmt(r.n)}</span></div>${r.d ? `<div class="r"><span>Khách nội địa</span><span>${fmt(r.d)}</span></div>` : ''}${r.i ? `<div class="r"><span>Khách quốc tế</span><span>${fmt(r.i)}</span></div>` : ''}`); c.onmouseleave = hideTip; }); });
+    row.querySelectorAll('div').forEach(c => { c.onmousemove = e => showTip(e, `<b>${esc(r.label)}</b>${trow('Chuyến', fmt(r.n))}${r.d ? trow('Khách nội địa', fmt(r.d)) : ''}${r.i ? trow('Khách quốc tế', fmt(r.i)) : ''}${prevOk ? trow('Cùng kỳ năm trước', fmt(r.p)) : trow('Cùng kỳ năm trước', 'thiếu dữ liệu')}`); c.onmouseleave = hideTip; }); });
 }
-function group(F, keyFn, labelFn) {
+function renderBars(cur, prev, prevOk) {
+  const cKey = r => O[r.o][3], cLab = r => O[r.o][4] || 'Không rõ';
+  hbars($('#bycountry'), group(cur.filter(r => r.intl), cKey, cLab), group(prev.filter(r => r.intl), cKey, cLab), prevOk);
+  const aKey = r => AL[r.a][0], aLab = r => AL[r.a][0];
+  hbars($('#byairline'), group(cur, aKey, aLab), group(prev, aKey, aLab), prevOk);
+  const oKey = r => O[r.o][1] || O[r.o][0] || O[r.o][2], oLab = r => `${O[r.o][2] || O[r.o][1]}${O[r.o][0] ? ' (' + O[r.o][0] + ')' : ''}`;
+  hbars($('#byorigin'), group(cur, oKey, oLab), group(prev, oKey, oLab), prevOk);
+}
+function renderAircraft(cur) {
   const m = new Map();
-  F.forEach(f => { if (!f.est_pax) return; const k = keyFn(f); if (!m.has(k)) m.set(k, {label: labelFn(f), d: 0, i: 0, n: 0}); const o = m.get(k); f.international ? o.i += f.est_pax : o.d += f.est_pax; o.n++; });
-  return [...m.values()];
-}
-function renderBars(F) {
-  hbars($('#bycountry'), group(F.filter(f => f.international), f => f.origin_country, f => f.origin_country_name));
-  hbars($('#byairline'), group(F, f => f.airline || f.airline_iata, f => f.airline || f.airline_iata || 'Không rõ'));
-  hbars($('#byorigin'), group(F, f => f.origin_icao || f.origin_iata, f => `${f.origin_name || f.origin_icao}${f.origin_iata ? ' (' + f.origin_iata + ')' : ''}`));
-}
-
-function renderAircraft(F) {
-  const m = new Map();
-  F.forEach(f => { const k = f.aircraft_model || 'Không rõ'; if (!m.has(k)) m.set(k, {n: 0, pax: 0, seats: new Set()}); const o = m.get(k); o.n++; o.pax += f.est_pax; o.seats.add(f.seats); });
+  cur.forEach(r => { const [model, seats] = AC[r.k]; if (!m.has(model)) m.set(model, {n: 0, pax: 0, seats: new Set()}); const o = m.get(model); o.n += r.n + r.c; o.pax += r.pax; o.seats.add(seats); });
   const rows = [...m.entries()].sort((a, b) => b[1].pax - a[1].pax);
   $('#byac').innerHTML = '<thead><tr><th>Loại máy bay</th><th class="n">Chuyến</th><th class="n">Ghế (ước tính)</th><th class="n">Khách ước tính</th></tr></thead><tbody>' +
     rows.map(([k, o]) => `<tr><td>${esc(k)}</td><td class="n">${fmt(o.n)}</td><td class="n">${[...o.seats].sort((a, b) => a - b).join(' / ')}</td><td class="n">${fmt(o.pax)}</td></tr>`).join('') + '</tbody>';
 }
 
 function renderOfficial() {
-  const off = D.official_stats || {};
-  const months = [...new Set(all.map(f => f.day.slice(0, 7)))].sort();
-  const est = Object.fromEntries(months.map(mo => [mo, sum(all.filter(f => f.international && f.day.startsWith(mo)), f => f.est_pax)]));
-  const ms = [...new Set([...months, ...Object.keys(off)])].sort().reverse();
+  const off = D.official_stats || {}, est = {};
+  AGG.forEach(r => { if (r.intl) est[r.day.slice(0, 7)] = (est[r.day.slice(0, 7)] || 0) + r.pax; });
+  const ms = [...new Set([...Object.keys(est), ...Object.keys(off)])].sort().reverse();
   if (!ms.length) { $('#official').innerHTML = '<div class="muted">Chưa có dữ liệu.</div>'; return; }
-  $('#official').innerHTML = `<p class="muted small" style="margin-top:0">Cột "chính thức" lấy từ <code>data/official_stats.json</code> (bạn nhập tay từ báo cáo hàng tháng của Sở Du lịch / Cục Thống kê Khánh Hoà). Ước tính chỉ tính các ngày có dữ liệu chuyến bay.</p>
+  $('#official').innerHTML = `<p class="muted small" style="margin-top:0">Cột "chính thức" lấy từ <code>data/official_stats.json</code> (nhập tay từ báo cáo hằng tháng của Sở Du lịch / Cục Thống kê Khánh Hoà).</p>
   <div class="tablewrap" style="max-height:300px"><table><thead><tr><th>Tháng</th><th class="n">Khách quốc tế ước tính (CXR)</th><th class="n">Khách quốc tế chính thức</th><th class="n">Chênh lệch</th></tr></thead><tbody>` +
     ms.map(mo => { const e = est[mo] || 0, o = off[mo] && off[mo].total; return `<tr><td>${mo.slice(5)}/${mo.slice(0, 4)}</td><td class="n">${e ? fmt(e) : '–'}</td><td class="n">${o ? fmt(o) : '<span class="muted">chưa nhập</span>'}</td><td class="n">${o && e ? ((e - o) / o * 100).toFixed(1) + '%' : '–'}</td></tr>`; }).join('') + '</tbody></table></div>';
 }
 
-// ---- flights table
+// ---- flights table (detail only for recent days)
 const cols = [
   ['sched_local', 'Giờ dự kiến', f => f.sched_local.replace('T', ' ').slice(5).replace(/^(\d\d)-(\d\d)/, '$2/$1')],
   ['actual_local', 'Giờ thực tế', f => f.actual_local ? f.actual_local.slice(11) : ''],
@@ -279,14 +375,17 @@ const cols = [
 ];
 function rowsForTable() {
   const q = state.q; const [k, dir] = state.sort;
-  return filtered().filter(f => !q || [f.flight_no, f.airline, f.origin_name, f.origin_iata, f.origin_country_name, f.aircraft_model].join(' ').toLowerCase().includes(q))
+  return DETAIL.filter(f => f.day >= state.from && f.day <= state.to && (state.kind === 'all' || (state.kind === 'intl') === f.international))
+    .filter(f => !q || [f.flight_no, f.airline, f.origin_name, f.origin_iata, f.origin_country_name, f.aircraft_model].join(' ').toLowerCase().includes(q))
     .sort((a, b) => (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0) * dir);
 }
 function renderTable() {
   const R = rowsForTable();
+  $('#detailnote').textContent = D.detail_from ? `(chi tiết từng chuyến có từ ${D.detail_from.split('-').reverse().join('/')}; dữ liệu cũ hơn xem ở các biểu đồ tổng hợp)` : '';
   $('#tbl').innerHTML = '<thead><tr>' + cols.map(c => `<th data-k="${c[0]}" class="${c[4] ? 'n' : ''}">${c[1]}${state.sort[0] === c[0] ? (state.sort[1] > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead><tbody>' +
     R.slice(0, 1500).map(f => '<tr>' + cols.map(c => `<td class="${c[4] ? 'n' : ''}">${c[3] ? c[2](f) : esc(c[2](f))}</td>`).join('') + '</tr>').join('') +
-    (R.length > 1500 ? `<tr><td colspan="${cols.length}" class="muted">… còn ${R.length - 1500} dòng, hãy thu hẹp bộ lọc hoặc tải CSV</td></tr>` : '') + '</tbody>';
+    (R.length > 1500 ? `<tr><td colspan="${cols.length}" class="muted">… còn ${R.length - 1500} dòng, hãy thu hẹp bộ lọc hoặc tải CSV</td></tr>` : '') +
+    (!R.length ? `<tr><td colspan="${cols.length}" class="muted">Không có chuyến chi tiết trong khoảng này</td></tr>` : '') + '</tbody>';
   $('#tbl').querySelectorAll('th').forEach(th => th.onclick = () => { state.sort = [th.dataset.k, state.sort[0] === th.dataset.k ? -state.sort[1] : 1]; renderTable(); });
 }
 $('#csv').onclick = () => {
@@ -296,7 +395,7 @@ $('#csv').onclick = () => {
   a.download = `cxr_arrivals_${state.from}_${state.to}.csv`; a.click();
 };
 
-addEventListener('resize', () => renderDaily(filtered()));
+addEventListener('resize', () => { renderDaily(inRange(state.from, state.to), inRange(lastYear(state.from), lastYear(state.to))); renderMonthly(); });
 setRange('30');
 })();
 </script>
