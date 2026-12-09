@@ -110,6 +110,9 @@ def http_json(url, headers=None, data=None, retries=3):
 ADB_HOST = "aerodatabox.p.rapidapi.com"
 
 
+ADB_CALLS = 0  # số lần gọi AeroDataBox trong lần chạy này (mỗi lần = 2 điểm hạn mức)
+
+
 def adb_window(key, a, b):
     """Gọi FIDS cho 1 khung giờ (tối đa 12h, giờ địa phương)."""
     headers = {"X-RapidAPI-Key": key, "X-RapidAPI-Host": ADB_HOST}
@@ -118,6 +121,8 @@ def adb_window(key, a, b):
                "direction": "Arrival", "withLeg": "false", "withCancelled": "true",
                "withCodeshared": "false", "withCargo": "false", "withPrivate": "false",
                "withLocation": "false"}))
+    global ADB_CALLS
+    ADB_CALLS += 1
     res = http_json(url, headers) or {}
     time.sleep(1.2)
     return [parse_adb(x) for x in res.get("arrivals", [])]
@@ -318,9 +323,22 @@ def run_backfill(key, merge):
     st = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {}
     if st.get("config_from", st.get("from")) != cfg:  # tương thích file trạng thái cũ
         st = {"config_from": cfg, "next_day": (today - dt.timedelta(days=1)).isoformat(), "days_done": 0, "flights": 0}
-    st["from"] = start.isoformat()
+    st["from"], st["config_from"] = start.isoformat(), cfg
     if n <= 0 or not key:
         return st, ""
+    # Giữ hạn mức tháng: chừa đủ điểm cho các lần cập nhật định kỳ còn lại trong tháng,
+    # phần dư mới dùng lấy dữ liệu cũ (mỗi ngày quá khứ = 2 lần gọi = 4 điểm).
+    budget = int(os.environ.get("ADB_MONTHLY_UNITS", "380"))
+    per_call, runs_per_day = 2, int(os.environ.get("ADB_RUNS_PER_DAY", "3"))
+    month = today.strftime("%Y-%m")
+    use = st.get("usage") or {}
+    if use.get("month") != month:  # tháng mới: ước lượng phần đã dùng từ đầu tháng
+        use = {"month": month, "units": (today.day - 1) * runs_per_day * per_call}
+    use["units"] += ADB_CALLS * per_call  # lần cập nhật định kỳ vừa chạy
+    nxt = (today.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+    reserve = ((nxt - today).days * runs_per_day - 1) * per_call
+    n = max(0, min(n, (budget - use["units"] - reserve) // (2 * per_call)))
+    st["usage"] = use
     day, err = dt.date.fromisoformat(st["next_day"]), ""
     for _ in range(n):
         if day < start:
@@ -332,6 +350,7 @@ def run_backfill(key, merge):
             print("CẢNH BÁO:", err, file=sys.stderr)
             break
         merge(got)
+        use["units"] += 2 * per_call
         st["days_done"] += 1
         st["flights"] += len(got)
         print(f"  backfill {day}: {len(got)} chuyến")

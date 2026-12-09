@@ -30,8 +30,8 @@ jobs:
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
           OPENSKY_CLIENT_ID: ${{ secrets.OPENSKY_CLIENT_ID }}
           OPENSKY_CLIENT_SECRET: ${{ secrets.OPENSKY_CLIENT_SECRET }}
-          # lấy dần lịch sử: chạy tay dùng input, chạy tự động dùng biến repo BACKFILL_DAYS (mặc định 0 = tắt)
-          BACKFILL_DAYS: ${{ inputs.backfill_days || vars.BACKFILL_DAYS || '0' }}
+          # lấy dần lịch sử: chạy tay dùng input, chạy tự động dùng biến repo BACKFILL_DAYS (mặc định 2 ngày/lần, tự dừng khi chạm hạn mức tháng ADB_MONTHLY_UNITS=380)
+          BACKFILL_DAYS: ${{ inputs.backfill_days || vars.BACKFILL_DAYS || '2' }}
           BACKFILL_FROM: ${{ vars.BACKFILL_FROM || '2025-01-01' }}
           # chỉ lấy 12h vừa qua (1 lần gọi = 2 điểm) để vừa gói Basic; đặt biến repo ADB_FUTURE_HOURS=12 nếu muốn thêm lịch bay sắp tới
           ADB_FUTURE_HOURS: ${{ vars.ADB_FUTURE_HOURS || '0' }}
