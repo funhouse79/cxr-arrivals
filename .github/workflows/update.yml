@@ -33,6 +33,8 @@ jobs:
           # lấy dần lịch sử: chạy tay dùng input, chạy tự động dùng biến repo BACKFILL_DAYS (mặc định 0 = tắt)
           BACKFILL_DAYS: ${{ inputs.backfill_days || vars.BACKFILL_DAYS || '0' }}
           BACKFILL_FROM: ${{ vars.BACKFILL_FROM || '2025-01-01' }}
+          # chỉ lấy 12h vừa qua (1 lần gọi = 2 điểm) để vừa gói Basic; đặt biến repo ADB_FUTURE_HOURS=12 nếu muốn thêm lịch bay sắp tới
+          ADB_FUTURE_HOURS: ${{ vars.ADB_FUTURE_HOURS || '0' }}
         run: python fetcher/fetch.py
       - name: Lưu dữ liệu vào repo
         run: |
