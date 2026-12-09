@@ -311,11 +311,14 @@ def save_store(flights):
 def run_backfill(key, merge):
     """Lấy dữ liệu quá khứ lùi dần từ hôm qua về BACKFILL_FROM, tối đa BACKFILL_DAYS ngày/lần chạy."""
     n = int(os.environ.get("BACKFILL_DAYS", "0") or 0)
-    start = dt.date.fromisoformat(os.environ.get("BACKFILL_FROM", "2025-01-01"))
+    cfg = os.environ.get("BACKFILL_FROM", "2025-01-01")
+    today = dt.datetime.now(VN_TZ).date()
+    # AeroDataBox chỉ trả dữ liệu trong 365 ngày gần nhất -> không gọi (tốn điểm) cho ngày cũ hơn
+    start = max(dt.date.fromisoformat(cfg), today - dt.timedelta(days=int(os.environ.get("ADB_MAX_HISTORY_DAYS", "364"))))
     st = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {}
-    if st.get("from") != start.isoformat():
-        st = {"from": start.isoformat(), "next_day": (dt.datetime.now(VN_TZ).date() - dt.timedelta(days=1)).isoformat(),
-              "days_done": 0, "flights": 0}
+    if st.get("config_from", st.get("from")) != cfg:  # tương thích file trạng thái cũ
+        st = {"config_from": cfg, "next_day": (today - dt.timedelta(days=1)).isoformat(), "days_done": 0, "flights": 0}
+    st["from"] = start.isoformat()
     if n <= 0 or not key:
         return st, ""
     day, err = dt.date.fromisoformat(st["next_day"]), ""
