@@ -14,6 +14,8 @@ body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-seri
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:4px}
 h1{font-size:22px;margin:0}
 h2{font-size:15px;margin:0 0 10px}
+h3{font-size:13px;margin:14px 0 6px;color:var(--text-secondary,inherit)}
+#official a{color:var(--accent);text-decoration:none}
 .muted{color:var(--text-secondary)}
 .small{font-size:12px}
 .banner{background:var(--surface-1);border:1px solid var(--border);border-left:4px solid var(--warn);padding:8px 12px;border-radius:8px;margin:10px 0}
@@ -112,7 +114,7 @@ footer{margin-top:18px;font-size:12px;color:var(--text-secondary);max-width:900p
   </div>
 
   <div class="card" style="margin-bottom:12px">
-    <h2>So sánh với số liệu xuất nhập cảnh chính thức (theo tháng)</h2>
+    <h2>Số liệu chính thức: khách quốc tế Khánh Hoà &amp; sản lượng sân bay Cam Ranh</h2>
     <div id="official"></div>
   </div>
 
@@ -130,7 +132,7 @@ footer{margin-top:18px;font-size:12px;color:var(--text-secondary);max-width:900p
     <p><b>Cùng kỳ năm trước:</b> so sánh cùng khoảng ngày lùi lại đúng 1 năm. Nếu khoảng đó thiếu dữ liệu, phần trăm thay đổi sẽ không hiển thị (hoặc ghi rõ số ngày có dữ liệu).</p>
     <p><b>Xuất nhập cảnh:</b> Số liệu nhập cảnh theo thời gian thực không được công bố công khai. Khách trên chuyến quốc tế
     được dùng làm số gần đúng cho lượng khách nhập cảnh; nơi khởi hành gần đúng với quốc tịch (thực tế có cả khách Việt về nước
-    và khách quá cảnh). Số liệu chính thức theo tháng có thể nhập vào <code>data/official_stats.json</code> để đối chiếu.</p>
+    và khách quá cảnh). Số liệu chính thức (Sở VHTTDL, sân bay Cam Ranh) được nhập tay vào <code>data/official_stats.json</code>, kèm link nguồn; năm 2025 dữ liệu chuyến bay không lấy được (API chỉ lưu 365 ngày) nên dùng số chính thức làm mốc so sánh.</p>
   </footer>
   <div id="tip"></div>
 </div>
@@ -308,12 +310,13 @@ function renderMonthly() {
   const full = (o, yr, i) => o.days >= dim(yr, i);
   const star = (o, yr, i) => o.days && !full(o, yr, i) ? '<span class="muted">*</span>' : '';
   const cell = (o, yr, i, v) => o.days ? fmt(v) + star(o, yr, i) : '<span class="muted">–</span>';
+  const offM = (yr, i) => { const o = (D.official_stats || {})[`${yr}-${String(i + 1).padStart(2, '0')}`]; return o ? fmt(o.total) + (o.type === 'derived' ? '<span class="muted">*</span>' : '') : '<span class="muted">–</span>'; };
   const dl = (i, f) => curM[i].days ? fmtPct(pct(f(curM[i]), f(prevM[i]))) : '–';
   let tot = {c: {pax: 0, d: 0, i: 0}, p: {pax: 0, d: 0, i: 0}};
-  $('#monthtbl').innerHTML = `<thead><tr><th>Tháng</th><th class="n">Khách ${y}</th><th class="n">Khách ${py}</th><th class="n">Thay đổi</th><th class="n">Nội địa ${y}</th><th class="n">vs ${py}</th><th class="n">Quốc tế ${y}</th><th class="n">vs ${py}</th><th class="n">Ngày có dữ liệu</th></tr></thead><tbody>` +
+  $('#monthtbl').innerHTML = `<thead><tr><th>Tháng</th><th class="n">Khách ${y}</th><th class="n">Khách ${py}</th><th class="n">Thay đổi</th><th class="n">Nội địa ${y}</th><th class="n">vs ${py}</th><th class="n">Quốc tế ${y}</th><th class="n">vs ${py}</th><th class="n" title="Khách quốc tế toàn tỉnh, Sở VHTTDL">QT chính thức ${y}</th><th class="n" title="Khách quốc tế toàn tỉnh, Sở VHTTDL">QT chính thức ${py}</th><th class="n">Ngày có dữ liệu</th></tr></thead><tbody>` +
     cur.map((c, i) => { const p = prev[i]; ['pax', 'd', 'i'].forEach(k => { tot.c[k] += curM[i][k]; tot.p[k] += prevM[i][k]; });
-      return `<tr><td>${MONTHS[i]}</td><td class="n">${cell(c, y, i, c.pax)}</td><td class="n">${cell(p, py, i, p.pax)}</td><td class="n">${dl(i, o => o.pax)}</td><td class="n">${cell(c, y, i, c.d)}</td><td class="n">${dl(i, o => o.d)}</td><td class="n">${cell(c, y, i, c.i)}</td><td class="n">${dl(i, o => o.i)}</td><td class="n muted">${c.days}/${dim(y, i)} · ${p.days}/${dim(py, i)}</td></tr>`; }).join('') +
-    `<tr><td><b>Cộng (các ngày có cả 2 năm)</b></td><td class="n"><b>${fmt(tot.c.pax)}</b></td><td class="n"><b>${fmt(tot.p.pax)}</b></td><td class="n"><b>${fmtPct(pct(tot.c.pax, tot.p.pax))}</b></td><td class="n">${fmt(tot.c.d)}</td><td class="n">${fmtPct(pct(tot.c.d, tot.p.d))}</td><td class="n">${fmt(tot.c.i)}</td><td class="n">${fmtPct(pct(tot.c.i, tot.p.i))}</td><td></td></tr></tbody>`;
+      return `<tr><td>${MONTHS[i]}</td><td class="n">${cell(c, y, i, c.pax)}</td><td class="n">${cell(p, py, i, p.pax)}</td><td class="n">${dl(i, o => o.pax)}</td><td class="n">${cell(c, y, i, c.d)}</td><td class="n">${dl(i, o => o.d)}</td><td class="n">${cell(c, y, i, c.i)}</td><td class="n">${dl(i, o => o.i)}</td><td class="n">${offM(y, i)}</td><td class="n">${offM(py, i)}</td><td class="n muted">${c.days}/${dim(y, i)} · ${p.days}/${dim(py, i)}</td></tr>`; }).join('') +
+    `<tr><td><b>Cộng (các ngày có cả 2 năm)</b></td><td class="n"><b>${fmt(tot.c.pax)}</b></td><td class="n"><b>${fmt(tot.p.pax)}</b></td><td class="n"><b>${fmtPct(pct(tot.c.pax, tot.p.pax))}</b></td><td class="n">${fmt(tot.c.d)}</td><td class="n">${fmtPct(pct(tot.c.d, tot.p.d))}</td><td class="n">${fmt(tot.c.i)}</td><td class="n">${fmtPct(pct(tot.c.i, tot.p.i))}</td><td></td><td></td><td></td></tr></tbody>`;
 }
 
 // ---- breakdown bars with YoY column
@@ -350,13 +353,37 @@ function renderAircraft(cur) {
 }
 
 function renderOfficial() {
-  const off = D.official_stats || {}, est = {};
-  AGG.forEach(r => { if (r.intl) est[r.day.slice(0, 7)] = (est[r.day.slice(0, 7)] || 0) + r.pax; });
+  const off = D.official_stats || {}, per = D.official_periods || [], ap = D.airport_stats || [];
+  const est = {}, estD = {}, cnt = {};
+  AGG.forEach(r => { const mo = r.day.slice(0, 7); r.intl ? est[mo] = (est[mo] || 0) + r.pax : estD[mo] = (estD[mo] || 0) + r.pax; });
+  days.forEach(d => { const mo = d.slice(0, 7); cnt[mo] = (cnt[mo] || 0) + 1; });
+  const full = mo => (cnt[mo] || 0) >= dim(mo.slice(0, 4), +mo.slice(5) - 1);
+  const moLab = mo => `${mo.slice(5)}/${mo.slice(0, 4)}`;
+  const link = u => u ? ` <a href="${esc(u)}" target="_blank" rel="noopener" title="Nguồn">↗</a>` : '';
+  const months = (f, t) => { const r = []; let [y, m] = f.split('-').map(Number); const [ty, tm] = t.split('-').map(Number);
+    while (y < ty || (y === ty && m <= tm)) { r.push(`${y}-${String(m).padStart(2, '0')}`); if (++m > 12) { m = 1; y++; } } return r; };
+  const sumEst = (ms, o) => ms.every(full) ? ms.reduce((a, mo) => a + (o[mo] || 0), 0) : null;
+  const estCell = (v, mo) => v ? fmt(v) + (mo && !full(mo) ? `<span class="muted"> (${cnt[mo] || 0} ngày)</span>` : '') : '<span class="muted">chưa có</span>';
+  const ratio = (e, o) => e && o ? (e / o * 100).toFixed(0) + '%' : '–';
   const ms = [...new Set([...Object.keys(est), ...Object.keys(off)])].sort().reverse();
-  if (!ms.length) { $('#official').innerHTML = '<div class="muted">Chưa có dữ liệu.</div>'; return; }
-  $('#official').innerHTML = `<p class="muted small" style="margin-top:0">Cột "chính thức" lấy từ <code>data/official_stats.json</code> (nhập tay từ báo cáo hằng tháng của Sở Du lịch / Cục Thống kê Khánh Hoà).</p>
-  <div class="tablewrap" style="max-height:300px"><table><thead><tr><th>Tháng</th><th class="n">Khách quốc tế ước tính (CXR)</th><th class="n">Khách quốc tế chính thức</th><th class="n">Chênh lệch</th></tr></thead><tbody>` +
-    ms.map(mo => { const e = est[mo] || 0, o = off[mo] && off[mo].total; return `<tr><td>${mo.slice(5)}/${mo.slice(0, 4)}</td><td class="n">${e ? fmt(e) : '–'}</td><td class="n">${o ? fmt(o) : '<span class="muted">chưa nhập</span>'}</td><td class="n">${o && e ? ((e - o) / o * 100).toFixed(1) + '%' : '–'}</td></tr>`; }).join('') + '</tbody></table></div>';
+  if (!ms.length && !per.length) { $('#official').innerHTML = '<div class="muted">Chưa có dữ liệu.</div>'; return; }
+  const prevOff = mo => off[(+mo.slice(0, 4) - 1) + mo.slice(4)];
+  let h = `<p class="muted small" style="margin-top:0">"Chính thức" = khách quốc tế đến <b>toàn tỉnh Khánh Hoà</b> do Sở VHTTDL công bố (qua báo chí, bấm ↗ để xem nguồn). Con số này gồm cả khách đi đường bộ, tàu biển, bay qua sân bay khác; còn cột "ước tính" chỉ là khách trên chuyến bay quốc tế <b>đến CXR</b>. Vì vậy tỉ lệ ước tính/chính thức dùng để tham khảo xu hướng, không phải sai số. Từ 7/2025 tỉnh gồm cả Ninh Thuận cũ; số 2026 có thể đếm theo cách khác 2025.</p>
+  <h3 class="small">Theo tháng</h3>
+  <div class="tablewrap" style="max-height:320px"><table><thead><tr><th>Tháng</th><th class="n">Chính thức (tỉnh)</th><th>Ghi chú</th><th class="n">Chính thức cùng kỳ năm trước</th><th class="n">Thay đổi</th><th class="n">Ước tính QT đến CXR</th><th class="n">Ước tính / chính thức</th></tr></thead><tbody>` +
+    ms.map(mo => { const o = off[mo], p = prevOff(mo), e = est[mo] || 0;
+      return `<tr><td>${moLab(mo)}</td><td class="n">${o ? fmt(o.total) + (o.type === 'derived' ? '<span class="muted">*</span>' : '') : '<span class="muted">–</span>'}</td>
+      <td class="small">${o ? esc(o.note || '') + link(o.src) : ''}</td>
+      <td class="n">${p ? fmt(p.total) : '<span class="muted">–</span>'}</td><td class="n">${o && p ? fmtPct(pct(o.total, p.total)) : '–'}</td>
+      <td class="n">${estCell(e, mo)}</td><td class="n">${o && full(mo) ? ratio(e, o.total) : '–'}</td></tr>`; }).join('') +
+    `</tbody></table></div><p class="muted small">* số suy ra (từ lũy kế hoặc % tăng trưởng), không phải số công bố trực tiếp.</p>`;
+  if (per.length) h += `<h3 class="small">Số lũy kế</h3><div class="tablewrap"><table><thead><tr><th>Giai đoạn</th><th class="n">Khách QT chính thức (tỉnh)</th><th>Ghi chú</th><th class="n">Ước tính QT đến CXR</th><th class="n">Ước tính / chính thức</th></tr></thead><tbody>` +
+    per.map(r => { const e = sumEst(months(r.from, r.to), est);
+      return `<tr><td>${moLab(r.from)} – ${moLab(r.to)}</td><td class="n">${fmt(r.total)}</td><td class="small">${esc(r.note || '')}${link(r.src)}</td><td class="n">${e ? fmt(e) : '<span class="muted">chưa đủ dữ liệu</span>'}</td><td class="n">${ratio(e, r.total)}</td></tr>`; }).join('') + '</tbody></table></div>';
+  if (ap.length) h += `<h3 class="small">Sản lượng khách sân bay Cam Ranh (đi + đến)</h3><div class="tablewrap"><table><thead><tr><th>Giai đoạn</th><th class="n">Tổng khách (đi + đến)</th><th class="n">Quốc tế</th><th class="n">≈ Khách đến (½ tổng)</th><th>Ghi chú</th><th class="n">Ước tính khách đến (app)</th><th class="n">Ước tính / chính thức</th></tr></thead><tbody>` +
+    ap.map(r => { const ms2 = months(r.from, r.to), ei = sumEst(ms2, est), ed = sumEst(ms2, estD), e = ei == null ? null : ei + ed;
+      return `<tr><td>${moLab(r.from)} – ${moLab(r.to)}</td><td class="n">${fmt(r.pax)}</td><td class="n">${r.intl ? fmt(r.intl) : '–'}</td><td class="n">${fmt(r.pax / 2)}</td><td class="small">${esc(r.note || '')}${link(r.src)}</td><td class="n">${e ? fmt(e) : '<span class="muted">chưa đủ dữ liệu</span>'}</td><td class="n">${ratio(e, r.pax / 2)}</td></tr>`; }).join('') + '</tbody></table></div>';
+  $('#official').innerHTML = h;
 }
 
 // ---- flights table (detail only for recent days)

@@ -1,1 +1,30 @@
-{"_note":"Nhập số liệu chính thức khách quốc tế đến Khánh Hoà theo tháng (từ Sở Du lịch / Cục Thống kê Khánh Hoà) để so sánh với ước tính. Ví dụ: \"2026-11\": {\"total\": 0, \"by_country\": {\"KR\": 0}}","months":{}}
+{
+  "_note": "Số liệu chính thức (Sở VHTTDL Khánh Hoà, qua báo chí), nhập tay. months: khách quốc tế toàn tỉnh theo tháng; type = reported (báo cáo trực tiếp) | derived (suy ra từ lũy kế / % tăng). periods: số lũy kế nhiều tháng. airport: sản lượng khách sân bay Cam Ranh (đi + đến). Từ 1/7/2025 tỉnh Khánh Hoà gồm cả Ninh Thuận cũ. Số 2026 tỉnh công bố theo 'lượt khách' tổng, có thể khác cách đếm 'khách lưu trú' của 2025.",
+  "months": {
+    "2025-01": {"total": 519000, "type": "reported", "note": "+27,9% so với cùng kỳ 2024", "src": "https://www.nso.gov.vn/du-lieu-va-so-lieu-thong-ke/2025/02/du-lich-khoi-sac-trong-thang-dau-tien-cua-nam-moi-2025/"},
+    "2025-07": {"total": 441000, "type": "reported", "note": "+2,8% (đã gồm Ninh Thuận)", "src": "https://baovanhoa.vn/du-lich/khanh-hoa-don-luong-khach-du-lich-ky-luc-sau-sap-nhap-155946.html"},
+    "2025-08": {"total": 498000, "type": "reported", "note": "+17,5%", "src": "https://vneconomy.vn/du-lich-khanh-hoa-da-co-mot-mua-he-tang-truong-manh-me.htm"},
+    "2025-09": {"total": 506000, "type": "reported", "note": "+42,5%", "src": "https://baovanhoa.vn/du-lich/khanh-hoa-don-hon-141-trieu-luot-khach-du-lich-170278.html"},
+    "2025-10": {"total": 468000, "type": "derived", "note": "suy ra: 10/2026 = 685.000, tăng 46,53%", "src": "https://vtv.vn/du-lich-khanh-hoa-tang-toc-khach-quoc-te-vuot-78-trieu-luot-100261029224632477.htm"},
+    "2025-11": {"total": 411000, "type": "reported", "note": "khách tại cơ sở lưu trú", "src": "https://baokhanhhoa.vn/du-lich/202512/du-lich-khanh-hoa-tang-truong-hon-11-trong-thang-11-2025-2113852/"},
+    "2025-12": {"total": 400000, "type": "derived", "note": "suy ra: cả năm ~5,5 triệu − 11 tháng ~5,1 triệu (sai số lớn do làm tròn)", "src": "https://khanhhoa.gov.vn/vi/chinh-sach-va-cuoc-song/khach-nga-va-cis-tang-manh-khanh-hoa-dat-ra-bai-toan-nang-cao-chat-luong-dich-vu"},
+    "2026-10": {"total": 685000, "type": "reported", "note": "+46,5%", "src": "https://vtv.vn/du-lich-khanh-hoa-tang-toc-khach-quoc-te-vuot-78-trieu-luot-100261029224632477.htm"},
+    "2026-11": {"total": 640000, "type": "reported", "note": "+63,1%", "src": "https://www.sggp.org.vn/khanh-hoa-don-hon-227-trieu-luot-khach-du-lich-trong-11-thang-post884542.html"}
+  },
+  "periods": [
+    {"from": "2025-01", "to": "2025-03", "total": 1300000, "note": "Quý I/2025, khách QT lưu trú", "src": "https://bvhttdl.gov.vn/khanh-hoa-don-hon-25-trieu-luot-khach-du-lich-trong-quy-i-20250326151033985.htm"},
+    {"from": "2025-01", "to": "2025-05", "total": 2230000, "note": "+11,4%; Hàn Quốc >1 triệu, Trung Quốc ~298.000, Nga 121.000", "src": "https://baokhanhhoa.vn/du-lich/202506/buc-tranh-da-sac-cua-thi-truong-khach-quoc-te-a4e4203/"},
+    {"from": "2025-01", "to": "2025-06", "total": 2700000, "note": "+15,5% (báo cáo KT-XH tỉnh; nguồn khác ghi ~2,8 triệu)", "src": "https://vneconomy.vn/khanh-hoa-mo-rong-khong-gian-kinh-te-du-lich.htm"},
+    {"from": "2025-01", "to": "2025-09", "total": 4300000, "note": "+18,7%", "src": "https://baovanhoa.vn/du-lich/khanh-hoa-don-hon-141-trieu-luot-khach-du-lich-170278.html"},
+    {"from": "2025-01", "to": "2025-10", "total": 4600000, "note": "+17,6%", "src": "https://vneconomy.vn/khanh-hoa-sap-hoan-thanh-muc-tieu-don-khach-nam-2025.htm"},
+    {"from": "2025-01", "to": "2025-11", "total": 5100000, "note": "+17,5%", "src": "https://baokhanhhoa.vn/du-lich/202512/du-lich-khanh-hoa-tang-truong-hon-11-trong-thang-11-2025-2113852/"},
+    {"from": "2025-01", "to": "2025-12", "total": 5500000, "note": "cả năm 2025; Nga + CIS >667.000, Trung Quốc ~677.000", "src": "https://khanhhoa.gov.vn/vi/chinh-sach-va-cuoc-song/khach-nga-va-cis-tang-manh-khanh-hoa-dat-ra-bai-toan-nang-cao-chat-luong-dich-vu"},
+    {"from": "2026-01", "to": "2026-10", "total": 7800000, "note": "+66,6%", "src": "https://www.vietnamplus.vn/khanh-hoa-vuot-chi-tieu-khach-du-lich-ca-nam-chi-sau-10-thang-post1144621.vnp"},
+    {"from": "2026-01", "to": "2026-11", "total": 8500000, "note": "+67,7%", "src": "https://www.sggp.org.vn/khanh-hoa-don-hon-227-trieu-luot-khach-du-lich-trong-11-thang-post884542.html"}
+  ],
+  "airport": [
+    {"from": "2025-01", "to": "2025-06", "pax": 3500000, "intl": 2300000, "dom": 1200000, "note": "ACV làm việc với tỉnh", "src": "https://baokhanhhoa.vn/chinh-tri/202507/lanh-dao-tinh-khanh-hoa-lam-viec-voi-tong-cong-ty-cang-hang-khong-viet-nam-ctcp-94b128b/"},
+    {"from": "2025-01", "to": "2025-07", "pax": 4200000, "intl": 2700000, "note": "+2,8%; 24.632 chuyến", "src": "https://vov.vn/du-lich/khanh-hoa-don-hon-15-trieu-luot-khach-du-lich-sau-7-thang-post1320211.vov"},
+    {"from": "2025-01", "to": "2025-12", "pax": 7300000, "intl": 4700000, "note": "Nhà ga quốc tế Cam Ranh tổng kết 2025", "src": "https://baokhanhhoa.vn/kinh-te/202601/cong-ty-co-phan-nha-ga-quoc-te-cam-ranh-tong-ket-cong-tac-nam-2025-3f23661/"}
+  ]
+}

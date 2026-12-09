@@ -419,6 +419,8 @@ def main():
         "backfill": {**backfill, "error": bf_err},
         "load_factor": SEATS["load_factor"],
         "official_stats": official.get("months", {}),
+        "official_periods": official.get("periods", []),
+        "airport_stats": official.get("airport", []),
     }
     web = build_web(flights, meta)
     WEB_DATA.write_text("window.CXR_DATA = " + json.dumps(web, ensure_ascii=False, separators=(",", ":")) + ";\n",
