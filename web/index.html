@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chuyến bay đến Cam Ranh (CXR)</title>
+<style>
+.viz-root{color-scheme:light;--bg:#f6f6f4;--surface-1:#fff;--border:#e4e4e0;--grid:#ececec;--text-primary:#191919;--text-secondary:#666;--dom:#257de0;--intl:#f47230;--accent:#257de0;--warn:#b25e00}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--bg:#111;--surface-1:#191919;--border:#2c2c2c;--grid:#2a2a2a;--text-primary:#efefef;--text-secondary:#9c9c9c;--dom:#338ced;--intl:#e76624;--accent:#338ced;--warn:#f0a040}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--bg:#111;--surface-1:#191919;--border:#2c2c2c;--grid:#2a2a2a;--text-primary:#efefef;--text-secondary:#9c9c9c;--dom:#338ced;--intl:#e76624;--accent:#338ced;--warn:#f0a040}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.viz-root{background:var(--bg);color:var(--text-primary);min-height:100vh;padding:20px clamp(12px,3vw,32px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:4px}
+h1{font-size:22px;margin:0}
+h2{font-size:15px;margin:0 0 10px}
+.muted{color:var(--text-secondary)}
+.small{font-size:12px}
+.banner{background:var(--surface-1);border:1px solid var(--border);border-left:4px solid var(--warn);padding:8px 12px;border-radius:8px;margin:10px 0}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface-1)}
+.seg button{border:0;background:none;color:var(--text-primary);padding:6px 12px;cursor:pointer;font:inherit}
+.seg button+button{border-left:1px solid var(--border)}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+input[type=date],input[type=search],select{font:inherit;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface-1);color:var(--text-primary)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.kpi .v{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
+.kpi .l{color:var(--text-secondary);font-size:12px}
+.kpi .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px;margin-bottom:12px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--text-secondary);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+svg text{fill:var(--text-secondary);font-size:11px}
+.hbar{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:6px 10px;align-items:center;font-size:13px}
+.hbar .track{height:14px;position:relative}
+.hbar .fill{height:100%;border-radius:0 4px 4px 0;display:flex;gap:2px}
+.hbar .fill span{height:100%;display:block}
+.hbar .fill span:last-child{border-radius:0 4px 4px 0}
+.hbar .num{font-variant-numeric:tabular-nums;text-align:right;color:var(--text-primary)}
+.hbar .row{display:contents}
+.hbar .row:hover .lab{text-decoration:underline}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+th{color:var(--text-secondary);font-weight:600;position:sticky;top:0;background:var(--surface-1);cursor:pointer}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tablewrap{max-height:520px;overflow:auto}
+.tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;border:1px solid var(--border)}
+.tag.i{border-color:var(--intl)}.tag.d{border-color:var(--dom)}
+#tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.15);display:none;z-index:9;min-width:150px}
+#tip b{display:block;margin-bottom:3px}
+#tip .r{display:flex;justify-content:space-between;gap:12px}
+footer{margin-top:18px;font-size:12px;color:var(--text-secondary);max-width:900px}
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <header>
+    <h1>✈ Chuyến bay đến Sân bay Cam Ranh (CXR)</h1>
+    <span class="muted" id="updated"></span>
+  </header>
+  <div id="banner"></div>
+
+  <div class="filters">
+    <div class="seg" id="range">
+      <button data-r="1">Hôm nay</button><button data-r="7">7 ngày</button><button data-r="30" aria-pressed="true">30 ngày</button><button data-r="90">90 ngày</button><button data-r="all">Tất cả</button>
+    </div>
+    <input type="date" id="from"> → <input type="date" id="to">
+    <div class="seg" id="kind">
+      <button data-k="all" aria-pressed="true">Tất cả</button><button data-k="dom">Nội địa</button><button data-k="intl">Quốc tế</button>
+    </div>
+    <button class="seg" id="theme" style="padding:6px 10px;cursor:pointer;color:var(--text-primary)">◐ Giao diện</button>
+  </div>
+
+  <div class="kpis">
+    <div class="card kpi"><div class="l">Số chuyến đến</div><div class="v" id="k-flights">–</div><div class="l" id="k-flights-sub"></div></div>
+    <div class="card kpi"><div class="l">Khách đến (ước tính)</div><div class="v" id="k-pax">–</div><div class="l" id="k-pax-sub"></div></div>
+    <div class="card kpi"><div class="l"><span class="sw" style="background:var(--dom)"></span>Khách nội địa</div><div class="v" id="k-dom">–</div><div class="l" id="k-dom-sub"></div></div>
+    <div class="card kpi"><div class="l"><span class="sw" style="background:var(--intl)"></span>Khách quốc tế (≈ nhập cảnh)</div><div class="v" id="k-intl">–</div><div class="l" id="k-intl-sub"></div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px">
+    <h2>Khách đến ước tính theo ngày</h2>
+    <div class="legend"><span><i style="background:var(--dom)"></i>Nội địa</span><span><i style="background:var(--intl)"></i>Quốc tế</span></div>
+    <div id="daily"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h2>Khách quốc tế theo nơi khởi hành <span class="muted small">(gần đúng quốc tịch nhập cảnh)</span></h2><div id="bycountry" class="hbar"></div></div>
+    <div class="card"><h2>Theo hãng bay</h2>
+      <div class="legend"><span><i style="background:var(--dom)"></i>Nội địa</span><span><i style="background:var(--intl)"></i>Quốc tế</span></div>
+      <div id="byairline" class="hbar"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Theo sân bay khởi hành</h2>
+      <div class="legend"><span><i style="background:var(--dom)"></i>Nội địa</span><span><i style="background:var(--intl)"></i>Quốc tế</span></div>
+      <div id="byorigin" class="hbar"></div></div>
+    <div class="card"><h2>Theo loại máy bay</h2><div class="tablewrap" style="max-height:340px"><table id="byac"></table></div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px" id="officialCard">
+    <h2>So sánh với số liệu xuất nhập cảnh chính thức (theo tháng)</h2>
+    <div id="official"></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px">
+      <h2 style="margin:0">Danh sách chuyến bay</h2>
+      <div><input type="search" id="q" placeholder="Tìm số hiệu, hãng, nơi đi…"> <button class="seg" id="csv" style="padding:6px 10px;cursor:pointer;color:var(--text-primary)">⬇ CSV</button></div>
+    </div>
+    <div class="tablewrap"><table id="tbl"></table></div>
+  </div>
+
+  <footer>
+    <p><b>Cách ước tính:</b> Khách = số ghế theo loại máy bay (và cấu hình riêng của hãng nếu có) × hệ số lấp đầy
+    (<span id="lf"></span>). Chuyến bị huỷ tính 0 khách. Đây là ước lượng, không phải số khách thực tế.</p>
+    <p><b>Xuất nhập cảnh:</b> Số liệu nhập cảnh theo thời gian thực không được công bố công khai. Khách trên chuyến quốc tế
+    được dùng làm số gần đúng cho lượng khách nhập cảnh; nơi khởi hành gần đúng với quốc tịch (thực tế có cả khách Việt về nước
+    và khách quá cảnh). Số liệu chính thức theo tháng có thể nhập vào <code>data/official_stats.json</code> để đối chiếu.</p>
+  </footer>
+  <div id="tip"></div>
+</div>
+<script src="data.js"></script>
+<script>
+(() => {
+const D = window.CXR_DATA || {flights: []};
+const $ = s => document.querySelector(s);
+const fmt = n => Math.round(n).toLocaleString('vi-VN');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const all = D.flights.map(f => ({...f, day: f.sched_local.slice(0,10)}));
+const days = [...new Set(all.map(f => f.day))].sort();
+const todayVN = new Date(Date.now() + 7*3600e3).toISOString().slice(0,10);
+const maxDay = days.length ? days[days.length-1] : todayVN;
+const minDay = days[0] || todayVN;
+const state = {from: null, to: null, kind: 'all', q: '', sort: ['sched_local', 1]};
+
+// ---- header
+if (D.updated_utc) {
+  const u = new Date(D.updated_utc);
+  $('#updated').textContent = `Cập nhật: ${u.toLocaleString('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh'})} (giờ VN) · nguồn: ${D.source}`;
+}
+if (D.source === 'sample') $('#banner').innerHTML = '<div class="banner"><b>Dữ liệu MẪU (giả lập)</b> — chỉ để xem giao diện. Dữ liệu thật sẽ thay thế sau lần chạy đầu tiên của GitHub Actions.</div>';
+else if (D.source === 'opensky') $('#banner').innerHTML = '<div class="banner">Nguồn OpenSky: dữ liệu trễ khoảng 1 ngày, không có lịch bay tương lai và có thể thiếu chuyến. Thêm khoá AeroDataBox để có dữ liệu đầy đủ hơn.</div>';
+const lf = D.load_factor || {};
+$('#lf').textContent = `nội địa ${Math.round((lf.domestic||0)*100)}%, quốc tế ${Math.round((lf.international||0)*100)}%`;
+
+// ---- filters
+const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0,10); };
+function setRange(r) {
+  const end = todayVN < maxDay ? todayVN : maxDay;
+  state.to = r === 'all' ? maxDay : end;
+  state.from = r === 'all' ? minDay : addDays(end, -(+r) + 1);
+  $('#from').value = state.from; $('#to').value = state.to;
+  document.querySelectorAll('#range button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r == r));
+  render();
+}
+$('#range').onclick = e => e.target.dataset.r && setRange(e.target.dataset.r);
+$('#from').onchange = e => { state.from = e.target.value; document.querySelectorAll('#range button').forEach(b => b.setAttribute('aria-pressed', false)); render(); };
+$('#to').onchange = e => { state.to = e.target.value; document.querySelectorAll('#range button').forEach(b => b.setAttribute('aria-pressed', false)); render(); };
+$('#kind').onclick = e => { if (!e.target.dataset.k) return; state.kind = e.target.dataset.k;
+  document.querySelectorAll('#kind button').forEach(b => b.setAttribute('aria-pressed', b === e.target)); render(); };
+$('#q').oninput = e => { state.q = e.target.value.toLowerCase(); renderTable(); };
+$('#theme').onclick = () => { const r = document.documentElement; const dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; };
+
+const tip = $('#tip');
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight; let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px'; }
+const hideTip = () => tip.style.display = 'none';
+
+const filtered = () => all.filter(f => f.day >= state.from && f.day <= state.to &&
+  (state.kind === 'all' || (state.kind === 'intl') === f.international));
+const sum = (arr, fn) => arr.reduce((s, x) => s + fn(x), 0);
+
+function render() {
+  const F = filtered();
+  const active = F.filter(f => f.est_pax > 0);
+  const dom = active.filter(f => !f.international), intl = active.filter(f => f.international);
+  const pax = sum(active, f => f.est_pax), pd = sum(dom, f => f.est_pax), pi = sum(intl, f => f.est_pax);
+  const nd = Math.max(1, Math.round((new Date(state.to) - new Date(state.from)) / 864e5) + 1);
+  $('#k-flights').textContent = fmt(F.length);
+  $('#k-flights-sub').textContent = `${fmt(dom.length)} nội địa · ${fmt(intl.length)} quốc tế · ${fmt(F.length - active.length)} huỷ`;
+  $('#k-pax').textContent = fmt(pax);
+  $('#k-pax-sub').textContent = `≈ ${fmt(pax / nd)} khách/ngày · ${fmt(active.length ? pax / active.length : 0)} khách/chuyến`;
+  $('#k-dom').textContent = fmt(pd); $('#k-dom-sub').textContent = pax ? `${Math.round(pd / pax * 100)}% tổng` : '';
+  $('#k-intl').textContent = fmt(pi); $('#k-intl-sub').textContent = pax ? `${Math.round(pi / pax * 100)}% tổng` : '';
+  renderDaily(F); renderBars(F); renderAircraft(F); renderOfficial(); renderTable();
+}
+
+// ---- daily stacked bars (SVG)
+function renderDaily(F) {
+  const el = $('#daily'); const W = el.clientWidth || 900, H = 240, m = {l: 48, r: 8, t: 10, b: 26};
+  const ds = []; for (let d = state.from; d <= state.to; d = addDays(d, 1)) ds.push(d);
+  const agg = Object.fromEntries(ds.map(d => [d, {d: 0, i: 0, nd: 0, ni: 0}]));
+  F.forEach(f => { const a = agg[f.day]; if (!a || !f.est_pax) return; if (f.international) { a.i += f.est_pax; a.ni++; } else { a.d += f.est_pax; a.nd++; } });
+  const max = Math.max(1, ...ds.map(d => agg[d].d + agg[d].i));
+  const step = Math.pow(10, Math.floor(Math.log10(max))); const nice = Math.ceil(max / step) * step;
+  const iw = W - m.l - m.r, ih = H - m.t - m.b, bw = iw / ds.length, gap = Math.min(4, bw * .25);
+  const y = v => m.t + ih - v / nice * ih;
+  let s = `<svg width="${W}" height="${H}" role="img" aria-label="Khách đến theo ngày">`;
+  for (let k = 0; k <= 4; k++) { const v = nice * k / 4; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`; }
+  const every = Math.ceil(ds.length / Math.floor(iw / 48));
+  ds.forEach((d, k) => {
+    const a = agg[d], x = m.l + k * bw + gap / 2, w = Math.max(1, bw - gap), r = Math.min(4, w / 2);
+    const hd = a.d / nice * ih, hi = a.i / nice * ih, sep = hd && hi ? 2 : 0;
+    if (hd) s += `<rect x="${x}" y="${y(a.d)}" width="${w}" height="${hd}" fill="var(--dom)" ${hi ? '' : `rx="${r}"`}/>`;
+    if (hi) s += `<path d="M${x},${y(a.d) - sep} v${-(hi - sep) + r} q0,${-r} ${r},${-r} h${w - 2 * r} q${r},0 ${r},${r} v${hi - sep - r} z" fill="var(--intl)"/>`;
+    if (hd && hi) s += `<rect x="${x}" y="${y(a.d) - 2}" width="${w}" height="2" fill="var(--surface-1)"/>`;
+    s += `<rect class="hit" data-d="${d}" x="${m.l + k * bw}" y="${m.t}" width="${bw}" height="${ih}" fill="transparent"/>`;
+    if (k % every === 0) s += `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle">${d.slice(8)}/${d.slice(5, 7)}</text>`;
+  });
+  el.innerHTML = s + '</svg>';
+  el.querySelectorAll('.hit').forEach(r => {
+    r.onmousemove = e => { const a = agg[r.dataset.d]; const d = r.dataset.d;
+      showTip(e, `<b>${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}</b>
+      <div class="r"><span>Nội địa (${a.nd} chuyến)</span><span>${fmt(a.d)}</span></div>
+      <div class="r"><span>Quốc tế (${a.ni} chuyến)</span><span>${fmt(a.i)}</span></div>
+      <div class="r"><span><b style="display:inline">Tổng</b></span><span><b style="display:inline">${fmt(a.d + a.i)}</b></span></div>`); r.setAttribute('fill', 'rgba(127,127,127,.08)'); };
+    r.onmouseleave = () => { hideTip(); r.setAttribute('fill', 'transparent'); };
+  });
+}
+
+// ---- horizontal bars
+function hbars(el, rows, top = 10) {
+  rows.sort((a, b) => (b.d + b.i) - (a.d + a.i));
+  if (rows.length > top) { const rest = rows.splice(top - 1); rows.push(rest.reduce((o, r) => (o.d += r.d, o.i += r.i, o.n += r.n, o), {label: `Khác (${rest.length})`, d: 0, i: 0, n: 0})); }
+  const max = Math.max(1, ...rows.map(r => r.d + r.i));
+  el.innerHTML = rows.length ? rows.map((r, k) => `<div class="row" data-k="${k}"><div class="lab">${esc(r.label)}</div>
+    <div class="track"><div class="fill" style="width:${(r.d + r.i) / max * 100}%">${r.d ? `<span style="flex:${r.d};background:var(--dom)"></span>` : ''}${r.i ? `<span style="flex:${r.i};background:var(--intl)"></span>` : ''}</div></div>
+    <div class="num">${fmt(r.d + r.i)}</div></div>`).join('') : '<div class="muted">Không có dữ liệu</div>';
+  el.querySelectorAll('.row').forEach(row => { const r = rows[row.dataset.k];
+    row.querySelectorAll('div').forEach(c => { c.onmousemove = e => showTip(e, `<b>${esc(r.label)}</b><div class="r"><span>Chuyến</span><span>${fmt(r.n)}</span></div>${r.d ? `<div class="r"><span>Khách nội địa</span><span>${fmt(r.d)}</span></div>` : ''}${r.i ? `<div class="r"><span>Khách quốc tế</span><span>${fmt(r.i)}</span></div>` : ''}`); c.onmouseleave = hideTip; }); });
+}
+function group(F, keyFn, labelFn) {
+  const m = new Map();
+  F.forEach(f => { if (!f.est_pax) return; const k = keyFn(f); if (!m.has(k)) m.set(k, {label: labelFn(f), d: 0, i: 0, n: 0}); const o = m.get(k); f.international ? o.i += f.est_pax : o.d += f.est_pax; o.n++; });
+  return [...m.values()];
+}
+function renderBars(F) {
+  hbars($('#bycountry'), group(F.filter(f => f.international), f => f.origin_country, f => f.origin_country_name));
+  hbars($('#byairline'), group(F, f => f.airline || f.airline_iata, f => f.airline || f.airline_iata || 'Không rõ'));
+  hbars($('#byorigin'), group(F, f => f.origin_icao || f.origin_iata, f => `${f.origin_name || f.origin_icao}${f.origin_iata ? ' (' + f.origin_iata + ')' : ''}`));
+}
+
+function renderAircraft(F) {
+  const m = new Map();
+  F.forEach(f => { const k = f.aircraft_model || 'Không rõ'; if (!m.has(k)) m.set(k, {n: 0, pax: 0, seats: new Set()}); const o = m.get(k); o.n++; o.pax += f.est_pax; o.seats.add(f.seats); });
+  const rows = [...m.entries()].sort((a, b) => b[1].pax - a[1].pax);
+  $('#byac').innerHTML = '<thead><tr><th>Loại máy bay</th><th class="n">Chuyến</th><th class="n">Ghế (ước tính)</th><th class="n">Khách ước tính</th></tr></thead><tbody>' +
+    rows.map(([k, o]) => `<tr><td>${esc(k)}</td><td class="n">${fmt(o.n)}</td><td class="n">${[...o.seats].sort((a, b) => a - b).join(' / ')}</td><td class="n">${fmt(o.pax)}</td></tr>`).join('') + '</tbody>';
+}
+
+function renderOfficial() {
+  const off = D.official_stats || {};
+  const months = [...new Set(all.map(f => f.day.slice(0, 7)))].sort();
+  const est = Object.fromEntries(months.map(mo => [mo, sum(all.filter(f => f.international && f.day.startsWith(mo)), f => f.est_pax)]));
+  const ms = [...new Set([...months, ...Object.keys(off)])].sort().reverse();
+  if (!ms.length) { $('#official').innerHTML = '<div class="muted">Chưa có dữ liệu.</div>'; return; }
+  $('#official').innerHTML = `<p class="muted small" style="margin-top:0">Cột "chính thức" lấy từ <code>data/official_stats.json</code> (bạn nhập tay từ báo cáo hàng tháng của Sở Du lịch / Cục Thống kê Khánh Hoà). Ước tính chỉ tính các ngày có dữ liệu chuyến bay.</p>
+  <div class="tablewrap" style="max-height:300px"><table><thead><tr><th>Tháng</th><th class="n">Khách quốc tế ước tính (CXR)</th><th class="n">Khách quốc tế chính thức</th><th class="n">Chênh lệch</th></tr></thead><tbody>` +
+    ms.map(mo => { const e = est[mo] || 0, o = off[mo] && off[mo].total; return `<tr><td>${mo.slice(5)}/${mo.slice(0, 4)}</td><td class="n">${e ? fmt(e) : '–'}</td><td class="n">${o ? fmt(o) : '<span class="muted">chưa nhập</span>'}</td><td class="n">${o && e ? ((e - o) / o * 100).toFixed(1) + '%' : '–'}</td></tr>`; }).join('') + '</tbody></table></div>';
+}
+
+// ---- flights table
+const cols = [
+  ['sched_local', 'Giờ dự kiến', f => f.sched_local.replace('T', ' ').slice(5).replace(/^(\d\d)-(\d\d)/, '$2/$1')],
+  ['actual_local', 'Giờ thực tế', f => f.actual_local ? f.actual_local.slice(11) : ''],
+  ['flight_no', 'Chuyến', f => f.flight_no],
+  ['airline', 'Hãng', f => f.airline],
+  ['origin_name', 'Từ', f => `${f.origin_name}${f.origin_iata ? ' (' + f.origin_iata + ')' : ''}`],
+  ['origin_country_name', 'Quốc gia', f => f.origin_country_name],
+  ['international', 'Loại', f => f.international ? '<span class="tag i">Quốc tế</span>' : '<span class="tag d">Nội địa</span>', true],
+  ['aircraft_model', 'Máy bay', f => f.aircraft_model],
+  ['status', 'Trạng thái', f => f.status],
+  ['seats', 'Ghế', f => f.seats, false, 1],
+  ['est_pax', 'Khách ƯT', f => f.est_pax, false, 1],
+];
+function rowsForTable() {
+  const q = state.q; const [k, dir] = state.sort;
+  return filtered().filter(f => !q || [f.flight_no, f.airline, f.origin_name, f.origin_iata, f.origin_country_name, f.aircraft_model].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => (a[k] > b[k] ? 1 : a[k] < b[k] ? -1 : 0) * dir);
+}
+function renderTable() {
+  const R = rowsForTable();
+  $('#tbl').innerHTML = '<thead><tr>' + cols.map(c => `<th data-k="${c[0]}" class="${c[4] ? 'n' : ''}">${c[1]}${state.sort[0] === c[0] ? (state.sort[1] > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr></thead><tbody>' +
+    R.slice(0, 1500).map(f => '<tr>' + cols.map(c => `<td class="${c[4] ? 'n' : ''}">${c[3] ? c[2](f) : esc(c[2](f))}</td>`).join('') + '</tr>').join('') +
+    (R.length > 1500 ? `<tr><td colspan="${cols.length}" class="muted">… còn ${R.length - 1500} dòng, hãy thu hẹp bộ lọc hoặc tải CSV</td></tr>` : '') + '</tbody>';
+  $('#tbl').querySelectorAll('th').forEach(th => th.onclick = () => { state.sort = [th.dataset.k, state.sort[0] === th.dataset.k ? -state.sort[1] : 1]; renderTable(); });
+}
+$('#csv').onclick = () => {
+  const keys = ['sched_local', 'actual_local', 'flight_no', 'airline', 'airline_iata', 'origin_name', 'origin_iata', 'origin_icao', 'origin_country', 'international', 'aircraft_model', 'reg', 'status', 'seats', 'load_factor', 'est_pax'];
+  const csv = [keys.join(',')].concat(rowsForTable().map(f => keys.map(k => `"${String(f[k] ?? '').replace(/"/g, '""')}"`).join(','))).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], {type: 'text/csv'}));
+  a.download = `cxr_arrivals_${state.from}_${state.to}.csv`; a.click();
+};
+
+addEventListener('resize', () => renderDaily(filtered()));
+setRange('30');
+})();
+</script>
+</body>
+</html>

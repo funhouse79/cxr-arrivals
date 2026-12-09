@@ -1,0 +1,10 @@
+{
+  "_note": "Tiền tố mã ICAO sân bay -> [mã quốc gia ISO, tên tiếng Việt]. Khớp tiền tố dài nhất trước.",
+  "VV": ["VN", "Việt Nam"], "RK": ["KR", "Hàn Quốc"], "Z": ["CN", "Trung Quốc"], "VH": ["HK", "Hồng Kông"],
+  "VM": ["MO", "Ma Cao"], "RC": ["TW", "Đài Loan"], "RJ": ["JP", "Nhật Bản"], "RO": ["JP", "Nhật Bản"],
+  "U": ["RU", "Nga"], "UA": ["KZ", "Kazakhstan"], "UT": ["UZ", "Uzbekistan"], "UM": ["BY", "Belarus"],
+  "ZM": ["MN", "Mông Cổ"], "V": ["IN", "Ấn Độ"], "VT": ["TH", "Thái Lan"], "VD": ["KH", "Campuchia"],
+  "VL": ["LA", "Lào"], "VY": ["MM", "Myanmar"], "WS": ["SG", "Singapore"], "WM": ["MY", "Malaysia"],
+  "WI": ["ID", "Indonesia"], "WA": ["ID", "Indonesia"], "RP": ["PH", "Philippines"], "Y": ["AU", "Úc"],
+  "O": ["", "Trung Đông"], "E": ["", "Châu Âu"], "L": ["", "Châu Âu"]
+}

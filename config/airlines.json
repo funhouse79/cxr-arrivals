@@ -1,0 +1,18 @@
+{
+  "_note": "ICAO -> [IATA, tên hãng]. Dùng khi nguồn dữ liệu chỉ có callsign (OpenSky).",
+  "HVN": ["VN", "Vietnam Airlines"], "VJC": ["VJ", "Vietjet Air"], "BAV": ["QH", "Bamboo Airways"],
+  "VAG": ["VU", "Vietravel Airlines"], "PIC": ["BL", "Pacific Airlines"], "SGN": ["", "Sun PhuQuoc Airways"],
+  "KAL": ["KE", "Korean Air"], "AAR": ["OZ", "Asiana Airlines"], "JJA": ["7C", "Jeju Air"],
+  "TWB": ["TW", "T'way Air"], "JNA": ["LJ", "Jin Air"], "ABL": ["BX", "Air Busan"], "ASV": ["RS", "Air Seoul"],
+  "ESR": ["ZE", "Eastar Jet"], "APZ": ["YP", "Air Premia"],
+  "CSN": ["CZ", "China Southern"], "CES": ["MU", "China Eastern"], "CCA": ["CA", "Air China"],
+  "CHH": ["HU", "Hainan Airlines"], "CSC": ["3U", "Sichuan Airlines"], "CXA": ["MF", "Xiamen Air"],
+  "CQH": ["9C", "Spring Airlines"], "CDG": ["SC", "Shandong Airlines"], "DKH": ["HO", "Juneyao Air"],
+  "LKE": ["8L", "Lucky Air"], "CBJ": ["JD", "Beijing Capital Airlines"],
+  "EVA": ["BR", "EVA Air"], "CAL": ["CI", "China Airlines"], "TTW": ["IT", "Tigerair Taiwan"], "SJX": ["JX", "Starlux"],
+  "SVR": ["U6", "Ural Airlines"], "AFL": ["SU", "Aeroflot"], "NWS": ["N4", "Nordwind"], "AZV": ["ZF", "Azur Air"],
+  "KZR": ["KC", "Air Astana"], "AYN": ["FS", "FlyArystan"], "SCW": ["DV", "SCAT Airlines"],
+  "IGO": ["6E", "IndiGo"], "AXB": ["IX", "Air India Express"], "AIC": ["AI", "Air India"],
+  "AXM": ["AK", "AirAsia"], "TAX": ["FD", "Thai AirAsia"], "MNG": ["OM", "MIAT Mongolian"],
+  "UZB": ["HY", "Uzbekistan Airways"]
+}
