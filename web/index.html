@@ -127,7 +127,7 @@ const D = window.CXR_DATA || {flights: []};
 const $ = s => document.querySelector(s);
 const fmt = n => Math.round(n).toLocaleString('vi-VN');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const all = D.flights.map(f => ({...f, day: f.sched_local.slice(0,10)}));
+const all = (D.flights || []).map(f => ({...f, day: f.sched_local.slice(0,10)}));
 const days = [...new Set(all.map(f => f.day))].sort();
 const todayVN = new Date(Date.now() + 7*3600e3).toISOString().slice(0,10);
 const maxDay = days.length ? days[days.length-1] : todayVN;
@@ -139,7 +139,8 @@ if (D.updated_utc) {
   const u = new Date(D.updated_utc);
   $('#updated').textContent = `Cập nhật: ${u.toLocaleString('vi-VN', {timeZone: 'Asia/Ho_Chi_Minh'})} (giờ VN) · nguồn: ${D.source}`;
 }
-if (D.source === 'sample') $('#banner').innerHTML = '<div class="banner"><b>Dữ liệu MẪU (giả lập)</b> — chỉ để xem giao diện. Dữ liệu thật sẽ thay thế sau lần chạy đầu tiên của GitHub Actions.</div>';
+if (D.last_error) $('#banner').innerHTML = `<div class="banner"><b>Lần cập nhật gần nhất bị lỗi</b> — đang hiển thị dữ liệu cũ (nếu có).<br><span class="small muted">${esc(D.last_error)}</span></div>`;
+else if (D.source === 'sample') $('#banner').innerHTML = '<div class="banner"><b>Dữ liệu MẪU (giả lập)</b> — chỉ để xem giao diện. Dữ liệu thật sẽ thay thế sau lần chạy đầu tiên của GitHub Actions.</div>';
 else if (D.source === 'opensky') $('#banner').innerHTML = '<div class="banner">Nguồn OpenSky: dữ liệu trễ khoảng 1 ngày, không có lịch bay tương lai và có thể thiếu chuyến. Thêm khoá AeroDataBox để có dữ liệu đầy đủ hơn.</div>';
 const lf = D.load_factor || {};
 $('#lf').textContent = `nội địa ${Math.round((lf.domestic||0)*100)}%, quốc tế ${Math.round((lf.international||0)*100)}%`;

@@ -87,7 +87,9 @@ def enrich(f):
 def http_json(url, headers=None, data=None, retries=3):
     for i in range(retries):
         try:
-            req = urllib.request.Request(url, headers=headers or {}, data=data)
+            h = {"User-Agent": "cxr-arrivals/1.0 (+https://github.com)", "Accept": "application/json"}
+            h.update(headers or {})
+            req = urllib.request.Request(url, headers=h, data=data)
             with urllib.request.urlopen(req, timeout=60) as r:
                 body = r.read()
                 return json.loads(body) if body else None
@@ -269,12 +271,21 @@ def flight_key(f):
 def main():
     src = os.environ.get("SOURCE", "").lower()
     key = os.environ.get("RAPIDAPI_KEY", "").strip()
-    if src == "sample":
-        new, source = fetch_sample(), "sample"
-    elif key and src in ("", "aerodatabox"):
-        new, source = fetch_aerodatabox(key), "aerodatabox"
-    else:
-        new, source = fetch_opensky(), "opensky"
+    last_error = ""
+    try:
+        if src == "sample":
+            new, source = fetch_sample(), "sample"
+        elif key and src in ("", "aerodatabox"):
+            new, source = fetch_aerodatabox(key), "aerodatabox"
+        else:
+            new, source = fetch_opensky(), "opensky"
+    except Exception as e:  # vẫn xuất bản dữ liệu cũ + báo lỗi trên web
+        source = "aerodatabox" if key else "opensky"
+        new, last_error = [], f"{type(e).__name__}: {e}"
+        hint = ("Kiểm tra secret RAPIDAPI_KEY / hạn mức AeroDataBox." if key else
+                "OpenSky từ chối truy cập ẩn danh: thêm secret OPENSKY_CLIENT_ID/OPENSKY_CLIENT_SECRET hoặc RAPIDAPI_KEY.")
+        last_error += " — " + hint
+        print("CẢNH BÁO:", last_error, file=sys.stderr)
 
     store = json.loads(DATA_FILE.read_text(encoding="utf-8")) if DATA_FILE.exists() else {"flights": []}
     old = store.get("flights", [])
@@ -297,6 +308,7 @@ def main():
         "updated_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "source": source,
         "fetched_this_run": len(new),
+        "last_error": last_error,
         "load_factor": SEATS["load_factor"],
         "flights": flights,
         "official_stats": official.get("months", {}),
