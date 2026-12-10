@@ -343,7 +343,14 @@ def run_backfill(key, merge):
     use["units"] += ADB_CALLS * per_call  # lần cập nhật định kỳ vừa chạy
     nxt = (today.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
     reserve = ((nxt - today).days * runs_per_day - 1) * per_call
-    n = max(0, min(n, (budget - use["units"] - reserve) // (2 * per_call)))
+    spare = budget - use["units"] - reserve
+    # Nếu RapidAPI trả về số điểm còn lại và thời điểm reset thật thì dùng số đó (chính xác hơn ước lượng)
+    rem, rst = RATELIMIT.get("x-ratelimit-api-units-remaining"), RATELIMIT.get("x-ratelimit-api-units-reset")
+    if rem and rst:
+        runs_left = int(int(rst) / 86400 * runs_per_day) + 1
+        spare = int(rem) - runs_left * per_call - int(os.environ.get("ADB_SAFETY_UNITS", "10"))
+        use["remaining"], use["reset_days"] = int(rem), round(int(rst) / 86400, 1)
+    n = max(0, min(n, spare // (2 * per_call)))
     st["usage"] = use
     day, err = dt.date.fromisoformat(st["next_day"]), ""
     for _ in range(n):
