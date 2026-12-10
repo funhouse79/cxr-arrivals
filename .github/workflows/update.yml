@@ -2,7 +2,7 @@ name: Cập nhật chuyến bay CXR
 
 on:
   schedule:
-    - cron: "17 */8 * * *"   # mỗi 8 tiếng (UTC 00:17, 08:17, 16:17 = 07:17, 15:17, 23:17 giờ VN)
+    - cron: "17 */6 * * *"   # mỗi 6 tiếng (UTC 00:17, 06:17, 12:17, 18:17 = 07:17, 13:17, 19:17, 01:17 giờ VN)
   workflow_dispatch:         # cho phép bấm chạy tay
     inputs:
       backfill_days:
@@ -33,6 +33,7 @@ jobs:
           # lấy dần lịch sử: chạy tay dùng input, chạy tự động dùng biến repo BACKFILL_DAYS (mặc định 2 ngày/lần, tự dừng khi chạm hạn mức tháng ADB_MONTHLY_UNITS=380)
           BACKFILL_DAYS: ${{ inputs.backfill_days || vars.BACKFILL_DAYS || '2' }}
           BACKFILL_FROM: ${{ vars.BACKFILL_FROM || '2025-01-01' }}
+          ADB_RUNS_PER_DAY: "4"   # khớp với lịch cron ở trên, dùng để chừa điểm hạn mức
           # chỉ lấy 12h vừa qua (1 lần gọi = 2 điểm) để vừa gói Basic; đặt biến repo ADB_FUTURE_HOURS=12 nếu muốn thêm lịch bay sắp tới
           ADB_FUTURE_HOURS: ${{ vars.ADB_FUTURE_HOURS || '0' }}
         run: python fetcher/fetch.py

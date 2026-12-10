@@ -1,7 +1,7 @@
 # Chuyến bay đến Sân bay Cam Ranh (CXR) – ước tính lượng khách
 
 Web app tĩnh hiển thị các chuyến bay **đến** sân bay Cam Ranh (nội địa và quốc tế), ước tính số khách theo loại máy bay,
-và tự cập nhật **mỗi 8 tiếng** bằng GitHub Actions. Miễn phí hoàn toàn (GitHub Actions + GitHub Pages).
+và tự cập nhật **mỗi 6 tiếng** bằng GitHub Actions. Miễn phí hoàn toàn (GitHub Actions + GitHub Pages).
 
 ## Cấu trúc
 | Đường dẫn | Nội dung |
@@ -11,7 +11,7 @@ và tự cập nhật **mỗi 8 tiếng** bằng GitHub Actions. Miễn phí ho�
 | `config/airlines.json`, `config/icao_prefix_country.json` | Bảng tra hãng bay, quốc gia theo mã sân bay |
 | `data/official_stats.json` | Nhập tay số liệu khách quốc tế chính thức theo tháng để đối chiếu |
 | `web/index.html` | Dashboard |
-| `.github/workflows/update.yml` | Chạy 8 tiếng/lần, lưu dữ liệu và đăng lên GitHub Pages |
+| `.github/workflows/update.yml` | Chạy 6 tiếng/lần, lưu dữ liệu và đăng lên GitHub Pages |
 
 ## Nguồn dữ liệu
 1. **AeroDataBox** (khuyên dùng) – có số hiệu, hãng, loại máy bay, nơi khởi hành, cả lịch bay sắp tới.
@@ -35,7 +35,7 @@ Chạy thử trên máy: `SOURCE=sample python fetcher/fetch.py` rồi mở `web
 - Dữ liệu lưu theo tháng trong `data/flights/YYYY-MM.json`; web dùng bản tổng hợp gọn (`web/data.js`), chi tiết từng chuyến chỉ giữ 60 ngày gần nhất.
 - Lấy dần lịch sử (lùi từ hôm qua về `BACKFILL_FROM`, mặc định 2025-01-01), tiến độ lưu ở `data/backfill_state.json`:
   - Chạy tay: Actions → Run workflow → nhập `backfill_days` (vd. 30 = 60 lần gọi API).
-  - Tự động: tạo biến repo `BACKFILL_DAYS` (Settings → Secrets and variables → Actions → Variables), mỗi lần chạy 8h sẽ lấy thêm chừng ấy ngày.
+  - Tự động: tạo biến repo `BACKFILL_DAYS` (Settings → Secrets and variables → Actions → Variables), mỗi lần chạy (6 tiếng/lần) lấy thêm tối đa chừng ấy ngày (mặc định 2), tự dừng để chừa đủ hạn mức RapidAPI.
 - Khi hết hạn mức API, phần lấy lịch sử tự dừng và tiếp tục ở lần sau.
 
 ## Cách ước tính khách
