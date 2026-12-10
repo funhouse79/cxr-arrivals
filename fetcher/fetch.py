@@ -83,6 +83,9 @@ def enrich(f):
 
 
 # ---------------------------------------------------------------- HTTP helper
+RATELIMIT = {}  # header hạn mức RapidAPI của lần gọi gần nhất (x-ratelimit-*)
+
+
 def http_json(url, headers=None, data=None, retries=3):
     for i in range(retries):
         try:
@@ -90,6 +93,9 @@ def http_json(url, headers=None, data=None, retries=3):
             h.update(headers or {})
             req = urllib.request.Request(url, headers=h, data=data)
             with urllib.request.urlopen(req, timeout=60) as r:
+                rl = {k.lower(): v for k, v in r.headers.items() if k.lower().startswith("x-ratelimit")}
+                if rl:
+                    RATELIMIT.clear(); RATELIMIT.update(rl)
                 body = r.read()
                 return json.loads(body) if body else None
         except urllib.error.HTTPError as e:
@@ -436,6 +442,7 @@ def main():
         "fetched_this_run": len(new),
         "last_error": last_error,
         "backfill": {**backfill, "error": bf_err},
+        "quota": dict(RATELIMIT),
         "load_factor": SEATS["load_factor"],
         "official_stats": official.get("months", {}),
         "official_periods": official.get("periods", []),
@@ -444,6 +451,7 @@ def main():
     web = build_web(flights, meta)
     WEB_DATA.write_text("window.CXR_DATA = " + json.dumps(web, ensure_ascii=False, separators=(",", ":")) + ";\n",
                         encoding="utf-8")
+    print("Hạn mức RapidAPI:", json.dumps(RATELIMIT))
     print(f"[{source}] lấy {len(new)} chuyến mới, tổng lưu {len(flights)} chuyến, "
           f"{len(web['agg'])} dòng tổng hợp, web/data.js {WEB_DATA.stat().st_size // 1024} KB")
 
