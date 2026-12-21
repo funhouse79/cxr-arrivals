@@ -7,8 +7,8 @@
  "config_from": "2025-01-01",
  "usage": {
   "month": "2026-12",
-  "units": 262,
-  "remaining": 164,
-  "reset_days": 19.3
+  "units": 264,
+  "remaining": 162,
+  "reset_days": 19.1
  }
 }
