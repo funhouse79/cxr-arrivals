@@ -1,14 +1,14 @@
 {
- "from": "2026-01-01",
+ "from": "2026-01-02",
  "next_day": "2026-11-08",
  "days_done": 30,
  "flights": 1402,
  "done": false,
  "config_from": "2025-01-01",
  "usage": {
-  "month": "2026-12",
-  "units": 342,
+  "month": "2027-01",
+  "units": 2,
   "remaining": 80,
-  "reset_days": 9.1
+  "reset_days": 8.9
  }
 }
